@@ -51,6 +51,20 @@ fn run() -> Result<ExitCode, String> {
     if args.self_test {
         return self_test(&path);
     }
+    if let Some(path) = args.osd_dump.clone() {
+        // Vẽ OSD ra PNG không cần desktop hiển thị (session 0/CI).
+        let title = args.osd_preview.clone().unwrap_or_else(|| "Tiếng Việt".to_string());
+        toast::render_png(&path, &title, "Alt+, hoặc click biểu tượng để chuyển")?;
+        println!("Đã ghi {}", path.display());
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(title) = args.osd_preview.clone() {
+        // Hiện thử OSD giữa màn hình rồi thoát — dùng khi kiểm tra giao diện
+        // trên Windows (không cần mở UI, không bật hook).
+        toast::show(&title, "Alt+, hoặc click biểu tượng để chuyển");
+        std::thread::sleep(std::time::Duration::from_millis(1600));
+        return Ok(ExitCode::SUCCESS);
+    }
     if let Some(export) = &args.export {
         return export_config(&path, export);
     }
@@ -254,6 +268,8 @@ struct Args {
     hidden: bool,
     check: bool,
     self_test: bool,
+    osd_preview: Option<String>,
+    osd_dump: Option<PathBuf>,
     help: bool,
 }
 
@@ -266,6 +282,8 @@ vifastkey-settings — UI cấu hình ViFastKey
   vifastkey-settings --tab <name>       mở tab: overview|typing|macros|apps|advanced|diagnostics
   vifastkey-settings --check            kiểm tra config, in JSON, exit 1 nếu lỗi
   vifastkey-settings --self-test        load config + dựng UI tất cả tab, headless
+  vifastkey-settings --osd-preview [T]  hiện OSD giữa màn hình ~1,6s rồi thoát (kiểm tra popup)
+  vifastkey-settings --osd-dump <png>   vẽ OSD ra PNG (không cần desktop; dùng cho CI/QA)
   vifastkey-settings --import <path>    nhập JSON vào config hiện tại (có backup)
   vifastkey-settings --export <path>    xuất config hiệu lực ra JSON
   vifastkey-settings --screenshot <png> chụp tab hiện tại (--tab) rồi thoát
@@ -292,9 +310,11 @@ Mặc định: $VIFASTKEY_CONFIG hoặc path theo nền tảng.
             hidden: false,
             check: false,
             self_test: false,
+            osd_preview: None,
+            osd_dump: None,
             help: false,
         };
-        let mut iter = std::env::args().skip(1);
+        let mut iter = std::env::args().skip(1).peekable();
         while let Some(arg) = iter.next() {
             match arg.as_str() {
                 "--help" | "-h" => args.help = true,
@@ -325,6 +345,17 @@ Mặc định: $VIFASTKEY_CONFIG hoặc path theo nền tảng.
                     let size = iter.next().ok_or("--window-size cần dạng WxH")?;
                     args.window_size = Some(parse_window_size(&size)?);
                 }
+                "--osd-preview" => {
+                    // Text tuỳ chọn: chỉ lấy khi tham số kế tiếp không phải cờ khác.
+                    let title = match iter.peek() {
+                        Some(next) if !next.starts_with("--") => iter.next().unwrap(),
+                        _ => "Tiếng Việt".to_string(),
+                    };
+                    args.osd_preview = Some(title);
+                }
+                "--osd-dump" => {
+                    args.osd_dump = Some(PathBuf::from(iter.next().ok_or("--osd-dump cần đường dẫn PNG")?));
+                }
                 "--tray" => args.tray = Some(true),
                 "--no-tray" => args.tray = Some(false),
                 "--hidden" => args.hidden = true,
@@ -346,6 +377,12 @@ Mặc định: $VIFASTKEY_CONFIG hoặc path theo nền tảng.
                 other if other.starts_with("--screenshots=") => {
                     args.screenshots = Some(PathBuf::from(&other["--screenshots=".len()..]));
                 }
+                other if other.starts_with("--osd-preview=") => {
+                    args.osd_preview = Some(other["--osd-preview=".len()..].to_string());
+                }
+                other if other.starts_with("--osd-dump=") => {
+                    args.osd_dump = Some(PathBuf::from(&other["--osd-dump=".len()..]));
+                }
                 other if other.starts_with("--window-size=") => {
                     args.window_size = Some(parse_window_size(&other["--window-size=".len()..])?);
                 }
@@ -361,7 +398,12 @@ Mặc định: $VIFASTKEY_CONFIG hoặc path theo nền tảng.
         if args.screenshot.is_some() && args.screenshots.is_some() {
             return Err("--screenshot và --screenshots không dùng cùng lúc".into());
         }
-        let headless = args.check || args.self_test || args.import.is_some() || args.export.is_some();
+        let headless = args.check
+            || args.self_test
+            || args.osd_preview.is_some()
+            || args.osd_dump.is_some()
+            || args.import.is_some()
+            || args.export.is_some();
         if (args.screenshot.is_some() || args.screenshots.is_some()) && headless {
             return Err("--screenshot/--screenshots không dùng cùng chế độ headless".into());
         }

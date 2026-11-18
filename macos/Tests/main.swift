@@ -167,6 +167,48 @@ do {
     check("charset-decode-viqr", e.decodeCharset("tie^'ng", charset: "viqr") ?? "nil", "tiếng")
 }
 
+// Shift+Left/Right trong Chrome (người dùng giữ Shift để quét khối): phím điều
+// hướng chỉ được chốt từ đang gõ rồi chuyển tiếp cho app; không được xoá chữ,
+// không được nuốt phím — nếu không vùng chọn/câu đang gõ bị "reset".
+do {
+    for (mode, label) in [(UInt32(1), "replace"), (UInt32(0), "preedit")] {
+        let engine = VfkEngine(configJSON: nil, mode: mode)
+        let client = FakeTextClient()
+        let applier = ActionApplier()
+        func press(_ key: String) -> ApplyResult {
+            let action = engine.processKey(key)
+            let result = applier.apply(action, to: client)
+            // PassThrough (hoặc pass_key) nghĩa là app tự chèn ký tự gốc.
+            if key.count == 1 && (!result.handled || result.forwardKey) {
+                client.insertText(key, replacementRange: NSRange(location: NSNotFound, length: 0))
+            }
+            return result
+        }
+        for ch in "Tieengs Vieejt" { _ = press(String(ch)) }
+        let typed = client.text
+
+        for navKey in ["Left", "Right"] {
+            let beforeDisplay = engine.displayText
+            let snapshot = client.text
+            let action = engine.processKey(navKey)
+            let plan = engine.planAction(action, fieldKind: 0, beforeDisplay: beforeDisplay,
+                                         surroundingText: snapshot,
+                                         cursorUTF16: UInt32((snapshot as NSString).length),
+                                         anchorUTF16: UInt32((snapshot as NSString).length),
+                                         replaceFallback: 1)
+            let result = applier.apply(plan, to: client)
+            check("\(label)-shift-\(navKey)-text", client.text, typed)
+            check("\(label)-shift-\(navKey)-sentence", client.text, "Tiếng Việt")
+            if result.handled && !result.forwardKey {
+                failures += 1
+                print("FAIL \(label)-shift-\(navKey)-forward: phím điều hướng bị nuốt")
+            } else {
+                print("ok   \(label)-shift-\(navKey)-forward")
+            }
+        }
+    }
+}
+
 // Key mapping
 check("key-backspace", KeyMapper.name(for: 51) ?? "nil", "Backspace")
 check("key-enter", KeyMapper.name(for: 36) ?? "nil", "Enter")

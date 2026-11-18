@@ -8,6 +8,7 @@ API chạy chính engine Python (oracle) và các tiện ích công khai:
 * ``GET  /api/meta``      — phiên bản, kiểu gõ, bảng mã, giới hạn
 * ``GET  /api/stats``     — thống kê tổng hợp, không lưu nội dung người dùng
 * ``POST /api/download``  — đếm lượt bấm nút tải theo nền tảng
+* ``GET  /install.sh``    — script cài 1 lệnh cho Linux (IBus/Fcitx5/Wayland)
 * ``POST /api/visit``     — đếm lượt xem ẩn danh
 * ``POST /api/feedback``  — góp ý/báo lỗi, chỉ admin xem
 * ``GET  /admin``         — bảng điều khiển (cần đăng nhập ở /login)
@@ -52,7 +53,7 @@ from fastapi.responses import (
 )
 from fastapi.staticfiles import StaticFiles
 
-from admin_portal import Portal
+from admin_portal import Portal, _parse_form
 from pydantic import BaseModel, ConfigDict, Field
 from vfk_core.charset import (
     DISPLAY_NAMES as CHARSET_NAMES,
@@ -115,6 +116,7 @@ FEEDBACK_STATUS = {"new": "Chờ xem", "read": "Đã đọc", "resolved": "Đã 
 DOWNLOAD_PLATFORMS = {
     "vifastkey-windows-hook.zip": "windows",
     "vifastkey-windows-hook-0.1.0.zip": "windows",
+    "vifastkey-windows-hook-0.1.3.zip": "windows",
     "vifastkey-windows-hook-0.1.2.zip": "windows",
     "vifastkey-windows-hook-0.1.1.zip": "windows",
     "vifastkey-windows-tsf.zip": "windows",
@@ -124,6 +126,7 @@ DOWNLOAD_PLATFORMS = {
     "vifastkey-cli-linux-x86_64.tar.gz": "linux",
     "vifastkey-fcitx5-linux-x86_64.tar.gz": "linux",
     "vifastkey-ibus-linux.tar.gz": "linux",
+    "vifastkey-settings-linux-x86_64-0.1.3.tar.gz": "linux",
     "vifastkey-settings-linux-x86_64.tar.gz": "linux",
     "vifastkey-wayland-linux-x86_64.tar.gz": "linux",
     "vifastkey-settings-windows-x64.zip": "windows",
@@ -218,6 +221,15 @@ def _init_db() -> None:
                 CREATE INDEX IF NOT EXISTS download_ts ON download_clicks(ts);
                 """
             )
+            # Migration: cột phản hồi công khai cho góp ý đã xử lý.
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(feedback)").fetchall()
+            }
+            if "reply" not in columns:
+                connection.execute(
+                    "ALTER TABLE feedback ADD COLUMN reply TEXT NOT NULL DEFAULT ''"
+                )
             connection.commit()
         finally:
             connection.close()
@@ -345,7 +357,7 @@ def _feedback_rows(limit: int = 100) -> list[dict]:
         connection = _connect()
         try:
             rows = connection.execute(
-                "SELECT id, ts, visitor, category, message, contact, status "
+                "SELECT id, ts, visitor, category, message, contact, status, reply "
                 "FROM feedback ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
@@ -361,6 +373,30 @@ def _feedback_rows(limit: int = 100) -> list[dict]:
         for row in rows
     ]
 
+
+def _handled_feedback(limit: int = 20) -> list[dict]:
+    """Góp ý đã xử lý **và** có phản hồi — phần được phép hiển thị công khai."""
+    with _STATS_LOCK:
+        connection = _connect()
+        try:
+            rows = connection.execute(
+                "SELECT id, ts, category, message, reply FROM feedback "
+                "WHERE status='resolved' AND TRIM(reply) <> '' "
+                "ORDER BY updated DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        finally:
+            connection.close()
+    return [
+        {
+            "id": int(row["id"]),
+            "time": datetime.fromtimestamp(float(row["ts"]), VN_TZ).strftime("%d/%m/%Y"),
+            "category": FEEDBACK_CATEGORIES.get(str(row["category"]), str(row["category"])),
+            "message": str(row["message"]),
+            "reply": str(row["reply"]),
+        }
+        for row in rows
+    ]
 
 def _stats_payload() -> dict:
     now = time.time()
@@ -589,14 +625,22 @@ def _admin_html(stats: dict) -> str:
         if not actions:
             actions.append("<span class='vf-muted'>Đã xử lý</span>")
         pill = {"new": "vf-pill vf-pill-new"}.get(status_key, "vf-pill vf-pill-ok")
+        reply = html.escape(str(item.get("reply") or ""))
+        reply_form = (
+            f"<form method='post' action='/admin/feedback/{item['id']}/reply' class='vf-reply'>"
+            f"<textarea name='reply' rows='2' cols='32' placeholder='Phản hồi công khai…'>"
+            f"{reply}</textarea>"
+            f"<button class='vf-tiny'>Lưu</button></form>"
+        )
         rows.append(
             f"<tr><td class='vf-mono'>{item['time']}</td>"
             f"<td><span class='vf-pill'>{category}</span></td>"
             f"<td class='vf-msg'>{message}</td><td>{contact}</td>"
             f"<td class='vf-mono'>{html.escape(str(item['visitor']))[:10]}</td>"
+            f"<td class='vf-reply-cell'>{reply_form}</td>"
             f"<td><span class='{pill}'>{status}</span></td><td>{' '.join(actions)}</td></tr>"
         )
-    feedback_rows = "".join(rows) or '<tr><td colspan="7" class="vf-muted">Chưa có góp ý nào.</td></tr>'
+    feedback_rows = "".join(rows) or '<tr><td colspan="8" class="vf-muted">Chưa có góp ý nào.</td></tr>'
     recent_rows = (
         "".join(
             f"<tr><td class='vf-mono'>{item['time']}</td><td class='vf-num'>{item['chars']}</td>"
@@ -646,7 +690,7 @@ def _admin_html(stats: dict) -> str:
 <p class="vf-muted">{auth_note} · <a class="vf-link" href="/admin/feedback.csv">Tải CSV</a></p>
 <div class="vf-scroll">
   <table class="vf-table">
-    <thead><tr><th>Thời điểm</th><th>Loại</th><th>Nội dung</th><th>Liên hệ</th><th>Ẩn danh</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+    <thead><tr><th>Thời điểm</th><th>Loại</th><th>Nội dung</th><th>Liên hệ</th><th>Ẩn danh</th><th>Phản hồi</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
     <tbody>{feedback_rows}</tbody>
   </table>
 </div>
@@ -1028,7 +1072,16 @@ def admin_feedback_csv(request: Request) -> Response:
     buffer.write("\ufeff")
     writer = csv.writer(buffer)
     writer.writerow(
-        ["id", "thoi_gian", "loai", "noi_dung", "lien_he", "an_danh", "trang_thai"]
+        [
+            "id",
+            "thoi_gian",
+            "loai",
+            "noi_dung",
+            "lien_he",
+            "an_danh",
+            "trang_thai",
+            "phan_hoi",
+        ]
     )
     for item in _feedback_rows(limit=10000):
         writer.writerow(
@@ -1040,6 +1093,7 @@ def admin_feedback_csv(request: Request) -> Response:
                 _csv_cell(item["contact"]),
                 item["visitor"],
                 FEEDBACK_STATUS.get(item["status"], item["status"]),
+                _csv_cell(item.get("reply") or ""),
             ]
         )
     return Response(
@@ -1051,6 +1105,36 @@ def admin_feedback_csv(request: Request) -> Response:
         },
     )
 
+
+@app.post("/admin/feedback/{feedback_id}/reply")
+async def admin_feedback_reply(feedback_id: int, request: Request) -> Response:
+    """Lưu phản hồi công khai; có phản hồi thì coi như đã xử lý."""
+    if not _admin_authorized(request):
+        return _admin_denied()
+    form = _parse_form(await request.body())
+    reply = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", form.get("reply", "")).strip()
+    if len(reply) > 1000:
+        raise HTTPException(status_code=422, detail="Phản hồi tối đa 1000 ký tự")
+    with _STATS_LOCK:
+        connection = _connect()
+        try:
+            status = "resolved" if reply else "read"
+            connection.execute(
+                "UPDATE feedback SET reply=?, status=?, updated=? WHERE id=?",
+                (reply, status, time.time(), feedback_id),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+    return Response(status_code=303, headers={"Location": "/admin"})
+
+@app.get("/api/feedback/handled")
+def api_feedback_handled() -> Response:
+    """Góp ý đã xử lý + phản hồi công khai, mới nhất trước (tối đa 20)."""
+    return JSONResponse(
+        {"items": _handled_feedback(20)},
+        headers={"Cache-Control": "public, max-age=120"},
+    )
 
 @app.post("/admin/feedback/{feedback_id}/{status}")
 def admin_feedback_status(feedback_id: int, status: str, request: Request) -> Response:
@@ -1069,6 +1153,38 @@ def admin_feedback_status(feedback_id: int, status: str, request: Request) -> Re
         finally:
             connection.close()
     return Response(status_code=303, headers={"Location": "/admin"})
+
+
+INSTALL_SCRIPT_PATH = ROOT / "install-linux.sh"
+
+
+def _install_script_body() -> str:
+    """Template cài 1 lệnh cho Linux, chèn version + domain hiện tại.
+
+    Script kiểm SHA256 với ``sha256sums.txt`` của chính bản phát hành trước khi
+    ghi bất cứ thứ gì, nên chỉ cần sửa template trong repo — không phải deploy
+    tay từng bản.
+    """
+    try:
+        template = INSTALL_SCRIPT_PATH.read_text(encoding="utf-8")
+    except OSError as exc:  # pragma: no cover - chỉ khi image thiếu file
+        raise HTTPException(status_code=503, detail="Thiếu install-linux.sh trong image") from exc
+    return template.replace("@VIFK_VERSION@", VERSION).replace("@VIFK_BASE_URL@", SITE_URL)
+
+
+@app.get("/install.sh", include_in_schema=False)
+@app.head("/install.sh", include_in_schema=False)
+def install_script() -> Response:
+    """Script cài Linux: ``curl -fsSLo /tmp/vifk.sh https://…/install.sh``."""
+    return PlainTextResponse(
+        _install_script_body(),
+        media_type="text/plain; charset=utf-8",
+        headers={
+            "Cache-Control": "no-cache, max-age=0",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": 'inline; filename="install.sh"',
+        },
+    )
 
 
 @app.get("/downloads/{version}/{filename}")

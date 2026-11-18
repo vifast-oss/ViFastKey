@@ -32,14 +32,45 @@ echo "==> Rsync stage -> $JP_HOST:$REMOTE_APP"
 rsync -a --delete --exclude data --exclude downloads --exclude .env \
   "$LOCAL_STAGE/" "$JP_HOST:$REMOTE_APP/"
 
+echo "==> Rsync asset tải (downloads/) -> $JP_HOST:$REMOTE_APP/downloads"
+# rsync ở trên cố ý bỏ qua downloads/ để giữ state; asset phải sync riêng,
+# nếu không trang sẽ tiếp tục phục vụ bản ZIP cũ.
+rsync -a "$ROOT/deploy/vifastkey_web/downloads/" "$JP_HOST:$REMOTE_APP/downloads/"
+ssh "$JP_HOST" "chown -R root:root $REMOTE_APP/downloads/ 2>/dev/null || true"
+
 echo "==> Rebuild + restart container"
 ssh "$JP_HOST" "cd $REMOTE_APP && docker compose up -d --build"
 
 echo "==> Verify $SITE"
+# Container vừa recreate: Traefik có thể trả 503 vài giây trong lúc uvicorn khởi
+# động, nên chờ /healthz trả 200 trước khi kiểm nội dung (tránh deploy "lỗi" oan).
+READY=0
+for _ in $(seq 1 30); do
+  if curl -fsS --max-time 5 "$SITE/healthz" >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
+  sleep 2
+done
+if [ "$READY" != 1 ]; then
+  echo "Site chưa healthy sau 60s: $SITE/healthz" >&2
+  exit 1
+fi
 curl -fsS "$SITE/" | grep -F 'panel-uefi' >/dev/null
 
+# Script cài một lệnh cho Linux: phải thay hết placeholder và đúng cú pháp bash.
+TMP_INSTALL="$(mktemp -t vifastkey-install-remote).sh"
 TMP_ZIP="$(mktemp -t vifastkey-uefi-remote).zip"
-trap 'rm -f "$TMP_ZIP"' EXIT
+trap 'rm -f "$TMP_INSTALL" "$TMP_ZIP"' EXIT
+curl -fsSL "$SITE/install.sh" -o "$TMP_INSTALL"
+if grep -qF '@VIFK_' "$TMP_INSTALL"; then
+  echo "install.sh còn placeholder @VIFK_*" >&2
+  exit 1
+fi
+bash -n "$TMP_INSTALL"
+grep -qF 'ViFastKey' "$TMP_INSTALL"
+echo "install.sh OK: $(wc -c < "$TMP_INSTALL") bytes"
+
 curl -fsSL "$SITE/downloads/$VERSION/vifastkey-uefi-x86_64.zip" -o "$TMP_ZIP"
 
 LOCAL_ZIP="$ROOT/dist/vifastkey-uefi-x86_64.zip"

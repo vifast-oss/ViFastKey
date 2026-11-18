@@ -460,17 +460,16 @@ impl SettingsApp {
                 tray.set_state(tray_state);
             }
             if !first {
+                // OSD giữa màn hình (toast::show) để thấy ngay khi đổi bằng
+                // Alt+, hay click tray; title là trạng thái mới.
                 let (title, body) = match current.0 {
                     HookMode::Vietnamese => {
-                        ("ViFastKey · Tiếng Việt", "Alt+, để chuyển sang English".to_string())
+                        ("Tiếng Việt", "Alt+, hoặc click biểu tượng để chuyển sang English".to_string())
                     }
                     HookMode::English => {
-                        ("ViFastKey · English", "Alt+, để chuyển sang Tiếng Việt".to_string())
+                        ("English", "Alt+, hoặc click biểu tượng để chuyển sang Tiếng Việt".to_string())
                     }
-                    HookMode::External => (
-                        "Đang dùng bộ gõ Windows",
-                        "ViFastKey đang nhường. Chọn English US để dùng ViFastKey.".to_string(),
-                    ),
+                    HookMode::External => ("English", "ViFastKey tạm nghỉ ở ứng dụng này".to_string()),
                 };
                 toast::show(title, &body);
                 self.toast(format!("{title} — {body}"));
@@ -1625,8 +1624,8 @@ impl SettingsApp {
         if cfg!(target_os = "windows") {
             section(ui, "Windows: Hook-only");
             ui.label(
-                "ViFastKey dùng keyboard hook toàn cục. Windows nên để input source English (US); \
-                 khi chọn Vietnamese/Japanese, hook tự nhường cho bộ gõ Windows.",
+                "ViFastKey dùng keyboard hook toàn cục, chạy trên mọi layout bàn phím — không cần \
+                 cài English (US). Đổi Việt/Anh bằng Alt+, hoặc click biểu tượng ở khay.",
             );
             if self.hook_running {
                 ui.colored_label(theme::SUCCESS, "Hook nền đang chạy và tự khởi động cùng Windows.");
@@ -1640,12 +1639,6 @@ impl SettingsApp {
                     HookMode::External => "Đang nhường bộ gõ Windows",
                 };
                 ui.label(format!("Trạng thái: {mode} · Input: {}", state.input.label()));
-                if state.input != InputSource::EnUs {
-                    ui.colored_label(
-                        theme::WARNING,
-                        "Windows đang không ở English (US). Thêm English (United States) và chọn ENG để ViFastKey xử lý.",
-                    );
-                }
             }
             if ui.button("Kiểm tra hook").clicked() {
                 if let Err(err) = platform::ensure_hook_service() {
@@ -1655,8 +1648,8 @@ impl SettingsApp {
             }
             ui.label(
                 egui::RichText::new(
-                    "Chỉ xử lý khi input source là English US. Vietnamese/Japanese/ngôn ngữ khác được pass-through; \
-                     Alt+, chỉ đổi Việt/Anh khi hook sở hữu English US.",
+                    "Hook xử lý trên mọi layout. Nếu bạn còn dùng Microsoft Vietnamese IME, hãy tắt IME đó \
+                     khi gõ bằng ViFastKey để tránh gõ đôi.",
                 )
                 .small()
                 .color(theme::MUTED),

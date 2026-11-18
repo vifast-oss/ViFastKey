@@ -997,6 +997,13 @@ a.vf-nav-item:hover {{ color: var(--vf-accent); border-color: var(--vf-line); }}
 .vf-pill-new {{ background: #FFF4D6; color: #7A4B00; }}
 .vf-msg {{ max-width: 380px; white-space: normal; line-height: 1.45; overflow-wrap: anywhere; }}
 .vf-form-inline {{ display: inline; }}
+.vf-reply-cell {{ min-width: 220px; }}
+.vf-reply textarea {{
+  width: 220px; min-height: 44px; padding: 6px 8px; border-radius: 8px; resize: vertical;
+  border: 1px solid var(--vf-line); background: var(--vf-card); color: var(--vf-ink);
+  font: inherit; font-size: .8rem; line-height: 1.4;
+}}
+.vf-reply button {{ margin-top: 4px; }}
 .vf-topbar {{
   display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center;
   margin: 0 0 18px;

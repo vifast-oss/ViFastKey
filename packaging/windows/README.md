@@ -1,102 +1,64 @@
-# ViFastKey cho Windows — Hook-only
+# ViFastKey cho Windows
 
-ViFastKey dùng **keyboard hook** toàn cục, không cài TSF, không cần ký Authenticode.
-Windows nên để input source **English (US)**; khi chọn Vietnamese/Japanese,
-ViFastKey tự nhường cho bộ gõ Windows.
+Một file duy nhất: **`ViFastKey.exe`**. Chạy là dùng, không cần cài đặt, không cần
+Administrator, không cần cài thêm ngôn ngữ hay chọn English (US) trong Windows.
 
-## Trong gói
+## Dùng
 
-```text
-vifastkey-settings.exe  UI + hook trong cùng một file
-install.ps1             cài per-user, thêm autostart, chạy ẩn vào tray
-uninstall.ps1           gỡ app/hook/TSF legacy
-README.md               file này
-INSTALL.md              hướng dẫn mọi nền tảng
-LICENSE / THIRD_PARTY_NOTICES.md
-```
+1. Giải nén ZIP ra thư mục bất kỳ (ví dụ `D:\ViFastKey`).
+2. Chạy **`ViFastKey.exe`**. Lần đầu mở sẽ thấy cửa sổ cấu hình; hook, tray và tự
+   khởi động cùng Windows đã bật.
+3. Gõ thử `Tieengs Vieejt` → `Tiếng Việt` ở Notepad, Chrome, Zalo, Word…
+4. Đóng cửa sổ (X) để thu xuống khay. Thoát hẳn: chuột phải biểu tượng khay → **Thoát**.
 
-## Cài đặt
+Nếu SmartScreen cảnh báo: **More info → Run anyway** (bản chưa ký Authenticode).
 
-1. Giải nén ZIP ra thư mục bất kỳ.
-2. Mở PowerShell tại thư mục đó (không cần Administrator):
+## Phím tắt
 
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\install.ps1
-```
-
-3. Trong Windows, chọn input source **English (US)**:
-
-```text
-Settings → Time & language → Language & region
-→ Add a language → English (United States)
-→ Win+Space chọn ENG
-```
-
-4. Mở **ViFastKey Settings** từ Start Menu hoặc `Ctrl+Shift+,`.
-
-Nếu SmartScreen cảnh báo: **More info → Run anyway** (bản chưa ký).
-
-## Sử dụng
-
-- **Logo ViFastKey** trong tray: đang gõ tiếng Việt.
-- **E**: ViFastKey đang English.
-- **Logo mờ**: đang nhường cho Microsoft Vietnamese/Japanese hoặc Game Mode.
-- **Alt+,**: đổi Việt ↔ Anh khi Windows đang ở English US.
-- **Click trái tray**: đổi Việt ↔ Anh; **double-click** mở Settings; chuột phải mở menu.
-- **Ctrl+Shift+,**: mở Settings.
-- **X**: ẩn xuống tray (mặc định). Thoát hẳn: menu tray → **Thoát**.
-- Toast nhỏ hiện khi đổi chế độ; tray icon có thể bị Windows ẩn trong overflow.
-
-## Input source và tránh gõ đôi
-
-Hook chỉ xử lý khi `GetKeyboardLayout` của foreground là **English US (0x0409)**.
-
-| Windows input | ViFastKey |
+| Phím | Việc |
 |---|---|
-| English US | hook gõ tiếng Việt, Alt+, đổi V/E |
-| Vietnamese | pass-through, nhường Microsoft Vietnamese |
-| Japanese | pass-through cả English/Japanese mode |
-| Khác | pass-through |
+| `Alt+,` | Đổi Việt ↔ Anh |
+| `Ctrl+Shift+,` | Mở cửa sổ cấu hình |
+| Click trái khay | Đổi Việt ↔ Anh |
+| Double-click khay | Mở cửa sổ cấu hình |
+| Chuột phải khay | Menu: cấu hình, tải lại, thoát |
 
-Vì vậy:
+Mỗi lần đổi chế độ có **popup giữa màn hình** báo `Tiếng Việt` hoặc `English`.
 
-- Muốn dùng ViFastKey: chọn **English US**.
-- Muốn dùng Microsoft Vietnamese: chọn **Vietnamese**; ViFastKey không chèn.
-- Muốn dùng Japanese: chọn **Japanese**; ViFastKey không phá chế độ English của JP.
-- Không nên bật Microsoft Vietnamese và ViFastKey cùng lúc trong cùng input source.
+## Icon khay
 
-`0x0409` là language ID English (US), không đảm bảo layout QWERTY; nếu dùng
-Dvorak/US International, nên chuyển về US QWERTY.
+| Icon | Ý nghĩa |
+|---|---|
+| Logo ViFastKey | Đang gõ tiếng Việt |
+| `E` | Đang English (phím đi qua nguyên văn) |
+
+## Ngôn ngữ Windows và tránh gõ đôi
+
+Hook xử lý trên **mọi layout bàn phím**; không phụ thuộc ngôn ngữ đã cài trong Windows.
+
+- Chỉ dùng ViFastKey: không phải đổi gì trong Windows.
+- Vẫn dùng Microsoft Vietnamese IME: tắt IME đó khi gõ bằng ViFastKey (hoặc `Alt+,`
+  để chuyển ViFastKey sang English), nếu không sẽ bị gõ đôi.
+- Không cần cài English (US); máy chỉ có Vietnamese/Japanese/UK… vẫn gõ được.
 
 ## Game
 
-- Thêm game vào **Ứng dụng → loại trừ** hoặc tạm chuyển English trước khi chơi.
+- Thêm game vào **Ứng dụng → loại trừ**, hoặc chuyển English trước khi chơi.
 - Hook có thể bị anti-cheat chặn; không nên dùng trong game có anti-cheat nghiêm ngặt.
-- Game fullscreen exclusive thường không có IME/preedit; WASD có thể bị hook nuốt nếu
-  engine đang bật tiếng Việt. Loại trừ game để pass toàn bộ phím.
 
-## Giới hạn
-
-- Không có preedit/TSF; chữ được chèn bằng Unicode/backspace.
-- App chạy Administrator có thể cần chạy ViFastKey bằng Administrator.
-- Không có ký Authenticode; SmartScreen/antivirus có thể cảnh báo.
-- Hook có thể bị một số app bảo vệ/anti-cheat chặn.
-- `0x0409` có thể là US Dvorak/International; chỉ hỗ trợ tốt US QWERTY.
-
-## Gỡ
-
-```powershell
-.\uninstall.ps1
-```
-
-Giữ `config.json`, macro và `settings-ui.json`. Xoá sạch thêm
-`%APPDATA%\ViFastKey`.
-
-## Cấu hình
+## Cấu hình và gỡ
 
 ```text
 %APPDATA%\ViFastKey\config.json       engine/macro/app profile
 %APPDATA%\ViFastKey\settings-ui.json  theme/tab/tray/close-to-tray
 %APPDATA%\ViFastKey\hook-state.json   trạng thái hook (không chứa nội dung gõ)
 ```
+
+- Gỡ: thoát ở menu khay, xoá `ViFastKey.exe` và thư mục `%APPDATA%\ViFastKey`.
+- Tắt tự khởi động: Task Manager → **Startup** → tắt **ViFastKey**.
+
+## Giới hạn
+
+- Hook chèn chữ Unicode + Backspace, không có preedit/TSF như bộ gõ hệ thống.
+- App chạy Administrator có thể cần chạy ViFastKey bằng Administrator.
+- Chưa ký Authenticode: SmartScreen/antivirus có thể cảnh báo lần đầu.

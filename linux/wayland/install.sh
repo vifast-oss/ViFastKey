@@ -1,37 +1,53 @@
 #!/usr/bin/env bash
 # Cài adapter Wayland standalone vào ~/.local và systemd user service.
+#
+# Dùng được cả hai nguồn:
+#   - gói phát hành (có sẵn binary + unit cạnh script) → không cần cargo;
+#   - source tree (linux/wayland/ trong repo) → build release bằng cargo.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." 2>/dev/null && pwd || printf '%s' "$HERE")"
 PREFIX="${PREFIX:-$HOME/.local}"
 BIN="$PREFIX/bin/vifastkey-wayland"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-if ! command -v cargo >/dev/null 2>&1; then
-    echo "Cần cargo (rustup) để build." >&2
-    exit 1
+if [ -x "$HERE/vifastkey-wayland" ]; then
+    # Gói phát hành: binary đã build sẵn, không cần toolchain Rust.
+    SRC_BIN="$HERE/vifastkey-wayland"
+    SRC_UNIT="$HERE/vifastkey-wayland.service"
+else
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "Cần cargo (rustup) để build, hoặc dùng gói phát hành có sẵn binary." >&2
+        exit 1
+    fi
+    if ! pkg-config --exists xkbcommon 2>/dev/null; then
+        echo "Cần libxkbcommon-dev (Ubuntu: sudo apt install libxkbcommon-dev)." >&2
+        exit 1
+    fi
+    echo "== build release"
+    cargo build --manifest-path "$ROOT/rust/Cargo.toml" --release -p vifastkey-wayland
+    SRC_BIN="$ROOT/rust/target/release/vifastkey-wayland"
+    SRC_UNIT="$ROOT/linux/wayland/vifastkey-wayland.service"
 fi
-if ! pkg-config --exists xkbcommon 2>/dev/null; then
-    echo "Cần libxkbcommon-dev (Ubuntu: sudo apt install libxkbcommon-dev)." >&2
-    exit 1
-fi
-
-echo "== build release"
-cargo build --manifest-path "$ROOT/rust/Cargo.toml" --release -p vifastkey-wayland
 
 echo "== cài binary: $BIN"
-install -Dm755 "$ROOT/rust/target/release/vifastkey-wayland" "$BIN"
+mkdir -p "$PREFIX/bin"
+install -m 755 "$SRC_BIN" "$BIN"
 
 echo "== cài systemd user service"
 mkdir -p "$UNIT_DIR"
-install -Dm644 "$ROOT/linux/wayland/vifastkey-wayland.service" \
-    "$UNIT_DIR/vifastkey-wayland.service"
-# Thay %h bằng HOME thật để service dùng đúng binary vừa cài.
-sed -i "s|%h/.local|$PREFIX|g" "$UNIT_DIR/vifastkey-wayland.service"
+install -m 644 "$SRC_UNIT" "$UNIT_DIR/vifastkey-wayland.service"
+# Thay %h/.local bằng PREFIX thật để service dùng đúng binary vừa cài.
+# (sed -i khác nhau giữa GNU/BSD → ghi qua file tạm cho portable.)
+UNIT_TMP="$(mktemp)"
+sed "s|%h/.local|$PREFIX|g" "$UNIT_DIR/vifastkey-wayland.service" >"$UNIT_TMP"
+chmod 0644 "$UNIT_TMP"
+mv "$UNIT_TMP" "$UNIT_DIR/vifastkey-wayland.service"
 
 systemctl --user daemon-reload || true
 
-cat <<EOF
+cat <<MSG
 
 Đã cài. Kiểm tra compositor:
   $BIN --probe
@@ -46,4 +62,4 @@ Bật service:
 Lưu ý: cần compositor hỗ trợ zwp_input_method_v2 + zwp_virtual_keyboard_v1
 (Sway/wlroots; Hyprland/niri nếu --probe có protocol). GNOME/KDE dùng
 IBus/Fcitx5, không dùng adapter này.
-EOF
+MSG

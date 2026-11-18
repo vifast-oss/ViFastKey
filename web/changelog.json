@@ -1,0 +1,132 @@
+{
+ "source": "CHANGELOG.md",
+ "versions": [
+  {
+   "version": "Chưa phát hành",
+   "date": "",
+   "sections": [
+    {
+     "name": "Linux",
+     "platforms": [
+      "linux"
+     ],
+     "bullets": [
+      "**Cài trên Arch Linux/Manjaro không cần đọc source**: `install.sh` nay nhận diện distro từ `/etc/os-release` và in đúng lệnh theo trình quản lý gói của máy — `pacman` (Arch/Manjaro/EndeavourOS/CachyOS/Artix), `apt` (Ubuntu/Debian), `dnf` (Fedora), `zypper` (openSUSE) — thay vì luôn gợi ý `apt install` như trước. Distro lạ thì script nói rõ chưa nhận ra thay vì đưa lệnh sai.",
+      "**Cờ `--deps`**: script tự cài gói phụ thuộc của đúng adapter (`ibus python-pip python-gobject` cho IBus; `fcitx5 fcitx5-gtk fcitx5-qt` cho Fcitx5; `libxkbcommon` cho Wayland) nên trên Arch chỉ cần một lệnh: `bash /tmp/vfk.sh --adapter=ibus --deps`.",
+      "**Fcitx5 trên Arch: addon vào đúng thư mục**: gói release build trên Ubuntu nên `libvifastkey.so` rơi vào `/usr/lib/x86_64-linux-gnu/fcitx5/` — Arch quét `/usr/lib/fcitx5/` nên addon \"cài xong\" mà không nạp và không báo lỗi. Script chuyển file sang đúng thư mục của distro (`/usr/lib/fcitx5` cho Arch, `/usr/lib64/fcitx5` cho Fedora/openSUSE).",
+      "Sửa lỗi tiềm ẩn: đọc `/etc/os-release` trong subshell — file này có biến `VERSION`, trùng tên với biến version của script."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.3",
+   "date": "2026-11-14",
+   "sections": [
+    {
+     "name": "Windows",
+     "platforms": [
+      "windows"
+     ],
+     "bullets": [
+      "**Sửa lỗi từ đầu tiên bị hỏng sau khi đổi chỗ gõ**: gõ xong một từ rồi click sang ô/tab khác, Alt+Tab, hoặc Enter mở trang mới — từ đầu tiên ở chỗ mới bị chèn sai (đôi khi xoá mất chữ của ứng dụng). Nguyên nhân: hook chỉ reset khi **tên ứng dụng** đổi, nên khi con trỏ chuyển chỗ trong cùng app, state vẫn giữ từ cũ và phím kế tiếp sinh `Replace` xoá đúng số ký tự đó ngay tại vị trí mới. Nay hook reset khi cửa sổ foreground hoặc control đang focus đổi, và bắt thêm `WH_MOUSE_LL` để reset ngay khi bấm chuột (click trong cùng ô/cửa sổ vẫn đổi vị trí con trỏ mà focus không đổi). Có test hồi quy trong `hook.rs`.",
+      "**Gói một file, chạy là dùng**: ZIP chỉ còn `ViFastKey.exe` (+ README/LICENSE), bỏ `install.ps1`/`uninstall.ps1`. Hook, tray, cấu hình và tự khởi động nằm trong cùng exe như trước, không cần cài đặt hay Administrator.",
+      "**Bỏ điều kiện English (US)**: hook xử lý trên mọi layout bàn phím, không cần cài ngôn ngữ hay chọn ENG trong Windows. `Alt+,` và click tray đổi Việt/Anh trên mọi layout. Ai còn dùng Microsoft Vietnamese IME nên tắt IME đó để tránh gõ đôi.",
+      "**Popup giữa màn hình khi đổi chế độ**: thay balloon notification area bằng cửa sổ OSD layered (topmost, không nhận focus, bấm xuyên qua, tự tắt sau ~1,2 s), hiện `Tiếng Việt` hoặc `English` kèm gợi ý `Alt+,`.",
+      "`--osd-preview \"Tiếng Việt\"` hiện OSD thật ~1,6 s rồi thoát; `--osd-dump out.png` vẽ OSD ra PNG không cần desktop (session 0/CI). Thêm `packaging/windows/session-test.ps1` kiểm tra đầu-cuối trên desktop thật (gõ Notepad, `Alt+,`, OSD, clipboard)."
+     ]
+    },
+    {
+     "name": "Web",
+     "platforms": [
+      "web"
+     ],
+     "bullets": [
+      "Trang chủ: mỗi nền tảng có khối **Lịch sử thay đổi** (sinh từ CHANGELOG.md bằng `web/tools/gen-changelog.py`), mặc định đóng.",
+      "Trang chủ: khối **Góp ý đã xử lý** (chỉ hiện góp ý có phản hồi công khai, không hiện liên hệ/ẩn danh), mặc định đóng. Admin trả lời ngay trong trang quản trị; API công khai `/api/feedback/handled`.",
+      "Playground: quét khối bằng `Shift`+mũi tên hoặc bôi chuột không còn bị reset. `render()` chỉ đặt lại caret khi văn bản đổi, giữ nguyên vùng chọn (kể cả hướng caret để `Shift`+`→` thu hẹp được) khi `keyup`/`click` đồng bộ lại. Thêm `web/test/e2e.js` (Preedit/Replace) chạy bằng `make web-test`."
+     ]
+    },
+    {
+     "name": "macOS",
+     "platforms": [
+      "macos"
+     ],
+     "bullets": [
+      "Self-test adapter: khẳng định phím điều hướng (`Left`/`Right` khi giữ `Shift`) chỉ chốt từ đang gõ rồi chuyển tiếp cho app, không xoá chữ và không bị nuốt — tránh hiểu nhầm là bộ gõ reset câu khi quét khối trong Chrome."
+     ]
+    },
+    {
+     "name": "Linux",
+     "platforms": [
+      "linux"
+     ],
+     "bullets": [
+      "**Cài bằng một lệnh**: `curl -fsSLo /tmp/vfk.sh https://key.vifast.org/install.sh` rồi `bash /tmp/vfk.sh` tự nhận IBus/Fcitx5/Wayland, đối chiếu SHA256 với `sha256sums.txt` của bản phát hành trước khi cài. Có `--adapter=`, `--version=`, `--dry-run`, `--uninstall`; không cần root (chỉ IBus/Fcitx5 hỏi `sudo` một lần). Script nằm ở `deploy/vifastkey_web/install-linux.sh`, phục vụ tại `GET /install.sh`.",
+      "**Gói Wayland chạy được ngay**: `linux/wayland/install.sh` dùng binary có sẵn trong tarball (trước đây luôn gọi `cargo build` nên lỗi với gói phát hành), và không còn phụ thuộc `sed -i` kiểu GNU khi sửa unit service.",
+      "**Gói IBus kèm icon** `vifastkey.svg` để panel IBus hiện logo. Hướng dẫn cài tay sửa lại cho đúng tarball: IBus/Wayland giải nén phẳng, Fcitx5 không có `install.sh` mà cài bằng `sudo tar -xzf … -C /`."
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.1.2",
+   "date": "2026-11-05",
+   "sections": [
+    {
+     "name": "Kiến trúc",
+     "platforms": [
+      "all"
+     ],
+     "bullets": [
+      "Gom policy thử lại `Replace` khi surrounding cũ vào `vfk-adapter-core` (`plan_action_with_fallback` / `vfk_plan_action_with_fallback`); IBus, Fcitx5, Wayland và macOS IMK không còn tự gọi planner lần hai. Fallback không bỏ qua selection hoặc caret giữa từ.",
+      "App profile/alias chuyển sang nguồn chung `python/vfk_engine/app_profiles.json`; Python đọc lúc import, Rust `include_str!` lúc compile. Thêm conformance cho profile và terminal soft-reset.",
+      "Thêm helper C ABI `vfk_char_to_byte_offset` / `vfk_utf16_to_byte_offset` để Fcitx5 không lặp thuật toán UTF-8/UTF-16."
+     ]
+    },
+    {
+     "name": "Core & engine",
+     "platforms": [
+      "all"
+     ],
+     "bullets": [
+      "**Bỏ cơ chế dictionary auto-restore tiếng Anh** (`auto_restore_english`): từ Việt hợp lệ luôn thắng (`mix` → `mĩ`, `too` → `tô`, `this` → `thí`); gõ tiếng Anh bằng escape Telex (`mixx` → `mix`, `thiss` → `this`, `lasst` → `last`) hoặc chuyển chế độ Anh. Config cũ còn khoá này vẫn đọc được, khoá đó bị bỏ qua.",
+      "Kiểm tra cuối từ chặt hơn: âm cuối tắc (`c`, `ch`, `p`, `t`, `k`) phải có thanh sắc/nặng. `data`/`boot`/`meet` trả raw thay vì `dât`/`bôt`/`mêt`; `last` vẫn ra `lát`.",
+      "Thêm `tô` vào danh sách từ Việt thông dụng (dùng cho backspace/gợi ý).",
+      "Backspace sau khi gõ thừa ký tự vào từ Việt khôi phục lại từ đúng: `nhưng` + `l` → `nhuwngl`, Backspace → `nhưng` (trước đây ra `nhuwng`).",
+      "Giữ trạng thái soft-reset qua từ mới: gõ sai một từ rồi xoá hết từ đó + dấu cách sẽ khôi phục từ trước để sửa tiếp (áp dụng cho cả Preedit và Replace).",
+      "**Terminal Linux**: tắt soft-reset sau dấu cách cho xterm/ptyxis/gnome-terminal/ konsole... vì terminal bỏ qua `delete_surrounding_text`; gõ sai rồi Backspace + phím mới ra `hoaf` thay vì append `hoaà`."
+     ]
+    },
+    {
+     "name": "Desktop",
+     "platforms": [
+      "windows"
+     ],
+     "bullets": [
+      "**Windows tray**: menu “Mở cấu hình” giờ khôi phục cửa sổ Settings đúng khi cửa sổ đang thu nhỏ/ẩn. Trước đây đóng xuống tray dùng `Visible(false)` làm event loop có thể ngừng render, nên thao tác từ tray không được xử lý.",
+      "**Windows Settings**: cửa sổ cấu hình không còn chiếm taskbar/Alt+Tab; mở từ tray vẫn hiện bình thường. Tab Ứng dụng hiển thị danh sách app đã cấu hình và picker **app đang chạy** (process + tiêu đề cửa sổ), chuẩn hoá `excluded_apps` để UI/engine khớp nhau. Sidebar có icon cho từng tab.",
+      "**macOS Preferences**: thêm chọn app đang chạy để đưa vào `excluded_apps`, thay vì chỉ nhập tay.",
+      "**Linux Settings**: tab Ứng dụng có picker tiến trình GUI (đối chiếu `.desktop`), cửa sổ dùng app_id `vifastkey-settings` để khớp icon dock với desktop entry. Bấm X ẩn hẳn cửa sổ xuống tray (không còn kẹt trên dock/taskbar Ubuntu); nếu tray không khả dụng thì app thoát bình thường.",
+      "**Adapter Wayland standalone (`linux/wayland/`)**: `zwp_input_method_v2` + `zwp_virtual_keyboard_v1`, preedit/commit/delete surrounding, field policy (password/URL/email/number/terminal), pass-through phím qua virtual keyboard, config reload, `--probe`/`--check`, systemd user service. Test unit 8 case và E2E Sway headless + GTK4 + `wtype` trên Ubuntu 24.04 aarch64 và Ubuntu 26.04 x86_64 (Sway 1.11): telex, dấu, Escape, toggle, replace từ trước, pass-through.",
+      "**Fcitx5/IBus fail-safe giữ từ**: khi `Replace` không có surrounding hoặc app không nhận `delete_surrounding_text`, adapter commit chữ đang soạn thay vì reset làm mất từ; thêm test CTest và test `_apply` với IBus giả lập.",
+      "**Windows hook-only hoàn thiện**: một binary UI + hook; HKL guard EN-US, VI/JP pass-through; icon Logo/E/mờ, toast, click tray toggle, double-click mở UI, single-instance UI, watchdog hook; X ẩn xuống tray, Quit dừng hook; installer gỡ TSF legacy. Đã rebuild package Windows/Linux/macOS, Android, iOS simulator, IBus, Fcitx5, WASM, Chrome extension và CLI; cập nhật website/INSTALL.",
+      "**Windows chuyển sang hook-only**: TSF không còn build/đóng gói mặc định; hook chạy trong cùng `vifastkey-settings.exe` (`--hook`), chỉ xử lý khi input source foreground là English US (HKL 0x0409). Vietnamese/Japanese/ngôn ngữ khác pass-through để tránh gõ đôi. Tray đổi Logo/E/logo mờ; toast khi đổi chế độ hoặc nhường IME Windows; `Alt+,` chỉ hoạt động khi hook sở hữu English US. Thêm `docs/INSTALL.md` cho mọi nền tảng."
+     ],
+     "more": 27
+    },
+    {
+     "name": "UEFI",
+     "platforms": [
+      "uefi"
+     ],
+     "bullets": [
+      "**Bản demo UEFI x86_64 đầu tiên**: app `no_std` chạy trước OS, dùng lại `vfk-core`/`vi-syllable`; editor Telex/VNI, English escape, preedit, GOP + font tiếng Việt nhúng; logo + URL trang chủ ở header, QR trong `F1`; `F2` Việt/Anh, `F3` Telex/VNI, `F10` thoát.",
+      "Đóng gói `vifastkey-uefi-x86_64.zip` (giải nén vào USB FAT32), thêm vào release CI, self-test 15 case trong QEMU/OVMF và UI smoke test.",
+      "Trang tải có tab hướng dẫn cài chi tiết cho từng nền tảng, gồm UEFI; mirror `downloads/0.1.0/` và mapping thống kê lượt tải UEFI."
+     ]
+    }
+   ]
+  }
+ ]
+}

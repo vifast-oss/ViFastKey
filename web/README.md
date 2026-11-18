@@ -62,6 +62,17 @@ Phần FastAPI/Docker nằm ở [`../deploy/vifastkey_web/`](../deploy/vifastkey
 - Tab **UEFI** trên landing + gói `vifastkey-uefi-x86_64.zip`: demo editor chạy
   trước OS (Telex/VNI, GOP + font nhúng), không phải IME toàn hệ thống.
 
+## Test
+
+```bash
+cd web/test && npm install   # một lần: playwright
+node e2e.js                  # tự mở http.server + chromium headless
+# hoặc từ repo root: make web-test
+```
+
+`e2e.js` kiểm tra vùng chọn trong playground ở cả Preedit/Replace: `Shift`+mũi tên
+(quét khối, thu hẹp), `Shift+Home`, bôi chuột, gõ đè vùng chọn, Backspace xoá vùng chọn.
+
 ## Giới hạn
 
 - Playground mặc định **Preedit**, mô phỏng preedit trong `<textarea>` (không vẽ gạch chân native); đây không phải TSF/IMK/Fcitx5 thật.

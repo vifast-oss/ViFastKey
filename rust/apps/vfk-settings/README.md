@@ -27,11 +27,15 @@ cargo run -p vifastkey-settings -- --no-tray   # tắt tray
 
 ## Windows: Hook-only
 
-- Một binary `vifastkey-settings.exe` chứa cả UI, tray và hook nền
-  (`vifastkey-settings.exe --hook`).
-- Hook chỉ xử lý khi input source foreground là **English US (HKL 0x0409)**;
-  Vietnamese/Japanese/ngôn ngữ khác được pass-through.
-- `Alt+,` đổi Việt/Anh; tray đổi Logo/E; logo mờ khi nhường IME Windows.
+- Một binary duy nhất (`vifastkey-settings.exe`, trong gói phát hành đổi tên thành
+  `ViFastKey.exe`) chứa UI, tray, OSD và hook nền (`--hook`).
+- Hook xử lý trên **mọi layout bàn phím**; không cần English (US) hay bất kỳ
+  input source nào.
+- `Alt+,` hoặc click tray đổi Việt/Anh; mỗi lần đổi hiện OSD giữa màn hình.
+- Kiểm thử OSD: `--osd-preview "Tiếng Việt"` hiện popup thật ~1,6 s rồi thoát;
+  `--osd-dump out.png` vẽ đúng nội dung OSD ra PNG mà **không cần desktop**
+  (dùng được trong session 0/CI). Test đầu-cuối trên desktop thật:
+  `packaging/windows/session-test.ps1`. 
 - `Windows Terminal`, Notepad, Edge, Chrome dùng chung hook; không cài TSF.
 - `--hidden` chạy UI ẩn vào tray và tự khởi động cùng Windows.
 - TSF cũ trong `windows/tsf/` chỉ còn là source tham khảo/legacy, không đóng gói.

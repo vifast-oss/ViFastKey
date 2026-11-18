@@ -46,8 +46,8 @@ hãy build từ source (`cargo build --release -p vifastkey-settings`).
 ## Cài đặt
 
 ```bash
-tar -xzf vifastkey-settings-linux-x86_64-0.1.2.tar.gz
-cd vifastkey-settings-linux-x86_64-0.1.2
+tar -xzf vifastkey-settings-linux-x86_64-0.1.3.tar.gz
+cd vifastkey-settings-linux-x86_64-0.1.3
 chmod +x install.sh
 ./install.sh
 ```

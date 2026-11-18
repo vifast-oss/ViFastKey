@@ -14,6 +14,12 @@ cp "$ROOT/deploy/vifastkey_web/admin_portal.py" "$OUT/admin_portal.py"
 cp "$ROOT/deploy/vifastkey_web/Dockerfile" "$OUT/Dockerfile"
 cp "$ROOT/deploy/vifastkey_web/docker-compose.yml" "$OUT/docker-compose.yml"
 cp "$ROOT/deploy/vifastkey_web/.dockerignore" "$OUT/.dockerignore"
+cp "$ROOT/deploy/vifastkey_web/install-linux.sh" "$OUT/install-linux.sh"
+
+# Sinh lại changelog.json từ CHANGELOG.md trước khi stage.
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$ROOT/web/tools/gen-changelog.py"
+fi
 
 rsync -a --exclude '__pycache__' --exclude '.pytest_cache' \
   --exclude '.ruff_cache' --exclude '*.egg-info' --exclude '._*' \

@@ -1,5 +1,89 @@
 # Changelog
 
+## Chưa phát hành
+
+### Linux
+
+- **Cài trên Arch Linux/Manjaro không cần đọc source**: `install.sh` nay nhận
+  diện distro từ `/etc/os-release` và in đúng lệnh theo trình quản lý gói của
+  máy — `pacman` (Arch/Manjaro/EndeavourOS/CachyOS/Artix), `apt`
+  (Ubuntu/Debian), `dnf` (Fedora), `zypper` (openSUSE) — thay vì luôn gợi ý
+  `apt install` như trước. Distro lạ thì script nói rõ chưa nhận ra thay vì
+  đưa lệnh sai.
+- **Cờ `--deps`**: script tự cài gói phụ thuộc của đúng adapter
+  (`ibus python-pip python-gobject` cho IBus; `fcitx5 fcitx5-gtk fcitx5-qt` cho
+  Fcitx5; `libxkbcommon` cho Wayland) nên trên Arch chỉ cần một lệnh:
+  `bash /tmp/vfk.sh --adapter=ibus --deps`.
+- **Fcitx5 trên Arch: addon vào đúng thư mục**: gói release build trên Ubuntu nên
+  `libvifastkey.so` rơi vào `/usr/lib/x86_64-linux-gnu/fcitx5/` — Arch quét
+  `/usr/lib/fcitx5/` nên addon "cài xong" mà không nạp và không báo lỗi. Script
+  chuyển file sang đúng thư mục của distro (`/usr/lib/fcitx5` cho Arch,
+  `/usr/lib64/fcitx5` cho Fedora/openSUSE).
+- Sửa lỗi tiềm ẩn: đọc `/etc/os-release` trong subshell — file này có biến
+  `VERSION`, trùng tên với biến version của script.
+
+## 0.1.3 — 2026-11-14
+
+Bản vá tập trung vào **Windows** (lỗi gõ tiếp sau khi đổi chỗ) và bộ cài Linux một
+lệnh. Các gói nền tảng khác (macOS, Android, iOS, Chrome/Edge, CLI) **giữ nguyên
+binary của 0.1.2** — dùng chung một thư mục `/downloads/0.1.3/` cho tiện tải.
+
+### Windows
+
+- **Sửa lỗi từ đầu tiên bị hỏng sau khi đổi chỗ gõ**: gõ xong một từ rồi click
+  sang ô/tab khác, Alt+Tab, hoặc Enter mở trang mới — từ đầu tiên ở chỗ mới bị
+  chèn sai (đôi khi xoá mất chữ của ứng dụng). Nguyên nhân: hook chỉ reset khi
+  **tên ứng dụng** đổi, nên khi con trỏ chuyển chỗ trong cùng app, state vẫn giữ
+  từ cũ và phím kế tiếp sinh `Replace` xoá đúng số ký tự đó ngay tại vị trí mới.
+  Nay hook reset khi cửa sổ foreground hoặc control đang focus đổi, và bắt thêm
+  `WH_MOUSE_LL` để reset ngay khi bấm chuột (click trong cùng ô/cửa sổ vẫn đổi
+  vị trí con trỏ mà focus không đổi). Có test hồi quy trong `hook.rs`.
+- **Gói một file, chạy là dùng**: ZIP chỉ còn `ViFastKey.exe` (+ README/LICENSE),
+  bỏ `install.ps1`/`uninstall.ps1`. Hook, tray, cấu hình và tự khởi động nằm trong
+  cùng exe như trước, không cần cài đặt hay Administrator.
+- **Bỏ điều kiện English (US)**: hook xử lý trên mọi layout bàn phím, không cần
+  cài ngôn ngữ hay chọn ENG trong Windows. `Alt+,` và click tray đổi Việt/Anh trên
+  mọi layout. Ai còn dùng Microsoft Vietnamese IME nên tắt IME đó để tránh gõ đôi.
+- **Popup giữa màn hình khi đổi chế độ**: thay balloon notification area bằng cửa
+  sổ OSD layered (topmost, không nhận focus, bấm xuyên qua, tự tắt sau ~1,2 s), hiện
+  `Tiếng Việt` hoặc `English` kèm gợi ý `Alt+,`.
+
+- `--osd-preview "Tiếng Việt"` hiện OSD thật ~1,6 s rồi thoát; `--osd-dump out.png`
+  vẽ OSD ra PNG không cần desktop (session 0/CI). Thêm `packaging/windows/session-test.ps1`
+  kiểm tra đầu-cuối trên desktop thật (gõ Notepad, `Alt+,`, OSD, clipboard).
+
+### Web
+
+- Trang chủ: mỗi nền tảng có khối **Lịch sử thay đổi** (sinh từ CHANGELOG.md bằng
+  `web/tools/gen-changelog.py`), mặc định đóng.
+- Trang chủ: khối **Góp ý đã xử lý** (chỉ hiện góp ý có phản hồi công khai, không
+  hiện liên hệ/ẩn danh), mặc định đóng. Admin trả lời ngay trong trang quản trị;
+  API công khai `/api/feedback/handled`.
+- Playground: quét khối bằng `Shift`+mũi tên hoặc bôi chuột không còn bị reset.
+  `render()` chỉ đặt lại caret khi văn bản đổi, giữ nguyên vùng chọn (kể cả hướng
+  caret để `Shift`+`→` thu hẹp được) khi `keyup`/`click` đồng bộ lại. Thêm
+  `web/test/e2e.js` (Preedit/Replace) chạy bằng `make web-test`.
+
+### macOS
+
+- Self-test adapter: khẳng định phím điều hướng (`Left`/`Right` khi giữ `Shift`)
+  chỉ chốt từ đang gõ rồi chuyển tiếp cho app, không xoá chữ và không bị nuốt —
+  tránh hiểu nhầm là bộ gõ reset câu khi quét khối trong Chrome.
+
+### Linux
+
+- **Cài bằng một lệnh**: `curl -fsSLo /tmp/vfk.sh https://key.vifast.org/install.sh`
+  rồi `bash /tmp/vfk.sh` tự nhận IBus/Fcitx5/Wayland, đối chiếu SHA256 với
+  `sha256sums.txt` của bản phát hành trước khi cài. Có `--adapter=`, `--version=`,
+  `--dry-run`, `--uninstall`; không cần root (chỉ IBus/Fcitx5 hỏi `sudo` một lần).
+  Script nằm ở `deploy/vifastkey_web/install-linux.sh`, phục vụ tại `GET /install.sh`.
+- **Gói Wayland chạy được ngay**: `linux/wayland/install.sh` dùng binary có sẵn
+  trong tarball (trước đây luôn gọi `cargo build` nên lỗi với gói phát hành), và
+  không còn phụ thuộc `sed -i` kiểu GNU khi sửa unit service.
+- **Gói IBus kèm icon** `vifastkey.svg` để panel IBus hiện logo. Hướng dẫn cài tay
+  sửa lại cho đúng tarball: IBus/Wayland giải nén phẳng, Fcitx5 không có
+  `install.sh` mà cài bằng `sudo tar -xzf … -C /`.
+
 ## 0.1.2 — 2026-11-05
 
 ### Kiến trúc

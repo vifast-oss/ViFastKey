@@ -1,8 +1,9 @@
 //! Windows hook-only backend: WH_KEYBOARD_LL + engine ViFastKey.
 //!
-//! Chỉ xử lý khi input source foreground là English (US). VI/JP/ngôn ngữ khác
-//! được pass-through để nhường Microsoft Vietnamese/Japanese IME. Trạng thái
-//! mode/input được ghi ra `hook-state.json` cho tray/toast của Settings.
+//! Xử lý trên **mọi layout bàn phím**: không cần cài English (US) hay bất kỳ
+//! input source nào. Việc chuyển Việt/Anh do `Alt+,` hoặc click tray quyết định,
+//! không phụ thuộc ngôn ngữ của Windows. Trạng thái mode/input vẫn được ghi ra
+//! `hook-state.json` cho tray/OSD của Settings.
 
 #[cfg(windows)]
 mod win {
@@ -29,9 +30,11 @@ mod win {
         VK_LWIN, VK_MENU, VK_SHIFT,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
-        KillTimer, SetTimer, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HC_ACTION,
-        KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN,
+        CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetGUIThreadInfo, GetMessageW,
+        GetWindowThreadProcessId, KillTimer, SetTimer, SetWindowsHookExW, TranslateMessage,
+        UnhookWindowsHookEx, GUITHREADINFO, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG, WH_KEYBOARD_LL,
+        WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN,
+        WM_XBUTTONDOWN,
     };
 
     use crate::hook_state::{save, HookMode, HookState, InputSource};
@@ -40,8 +43,12 @@ mod win {
         static SESSION: RefCell<Option<ImeSession>> = const { RefCell::new(None) };
         static LAST_APP: RefCell<Option<String>> = const { RefCell::new(None) };
         static LAST_REPORTED: RefCell<Option<(HookMode, InputSource)>> = const { RefCell::new(None) };
+        /// Cửa sổ foreground + control đang giữ focus ở phím trước. Đổi cặp này
+        /// nghĩa là con trỏ đã sang chỗ khác nên phải quên từ đang gõ.
+        static LAST_CONTEXT: RefCell<Option<(isize, isize)>> = const { RefCell::new(None) };
     }
     static HOOK: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+    static MOUSE_HOOK: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
     #[derive(Clone)]
     struct MemStore(std::rc::Rc<RefCell<Config>>);
@@ -160,10 +167,20 @@ mod win {
         } else {
             HOOK.store(hook, Ordering::SeqCst);
         }
+        // Chuột không đi qua keyboard hook, nên phải bắt riêng: click ra chỗ
+        // khác là con trỏ đổi vị trí mà engine không hề biết.
+        let mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), std::ptr::null_mut(), 0);
+        if !mouse.is_null() {
+            MOUSE_HOOK.store(mouse, Ordering::SeqCst);
+        }
     }
 
     unsafe fn remove_hook() {
         let hook = HOOK.swap(std::ptr::null_mut(), Ordering::SeqCst);
+        let mouse = MOUSE_HOOK.swap(std::ptr::null_mut(), Ordering::SeqCst);
+        if !mouse.is_null() {
+            UnhookWindowsHookEx(mouse);
+        }
         if !hook.is_null() {
             UnhookWindowsHookEx(hook);
             // Không giữ state dở khi hook ngừng theo dõi terminal.
@@ -173,13 +190,71 @@ mod win {
                 }
             });
             LAST_APP.with(|last| *last.borrow_mut() = None);
+            LAST_CONTEXT.with(|last| *last.borrow_mut() = None);
         }
+    }
+
+    /// Quên từ đang gõ khi con trỏ/ngữ cảnh nhập đã đổi chỗ.
+    ///
+    /// Hook chạy REPLACE: chữ đã nằm trên màn hình nên không phải gõ lại gì,
+    /// nhưng nếu giữ `word`/`last` cũ thì phím kế tiếp sẽ sinh `Replace` xoá
+    /// đúng số ký tự của từ cũ **ở vị trí mới** — xoá nhầm chữ của ứng dụng.
+    fn forget_word() {
+        SESSION.with(|s| {
+            if let Some(session) = s.borrow_mut().as_mut() {
+                let _ = session.flush_composition();
+            }
+        });
+    }
+
+    /// Control đang giữ focus trong cửa sổ foreground (0 nếu không đọc được).
+    fn focus_control(hwnd: isize) -> isize {
+        unsafe {
+            let thread = GetWindowThreadProcessId(hwnd as *mut c_void, std::ptr::null_mut());
+            if thread == 0 {
+                return 0;
+            }
+            let mut info: GUITHREADINFO = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<GUITHREADINFO>() as u32;
+            if GetGUIThreadInfo(thread, &mut info) == 0 {
+                return 0;
+            }
+            info.hwndFocus as isize
+        }
+    }
+
+    /// Đánh dấu ngữ cảnh nhập của phím hiện tại; `true` nếu đã đổi chỗ.
+    fn context_moved(hwnd: isize) -> bool {
+        let key = (hwnd, focus_control(hwnd));
+        LAST_CONTEXT.with(|last| {
+            let mut last = last.borrow_mut();
+            if last.as_ref() == Some(&key) {
+                false
+            } else {
+                *last = Some(key);
+                true
+            }
+        })
+    }
+
+    unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        if code == HC_ACTION as i32 {
+            match wparam as u32 {
+                WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN => {
+                    // Click = con trỏ có thể nhảy sang ô/cửa sổ khác, kể cả trong
+                    // cùng một cửa sổ (tab khác, dòng khác) nên focus không đổi.
+                    forget_word();
+                }
+                _ => {}
+            }
+        }
+        CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam)
     }
 
     unsafe extern "system" fn timer_proc(_hwnd: *mut c_void, _msg: u32, _id: usize, _time: u32) {
         reload_runtime_config_if_changed();
         let input = input_source();
-        if crate::hook_state::take_toggle_request() && input == InputSource::EnUs {
+        if crate::hook_state::take_toggle_request() {
             SESSION.with(|s| {
                 if let Some(session) = s.borrow_mut().as_mut() {
                     session.toggle_vietnamese();
@@ -348,10 +423,7 @@ mod win {
         }
     }
 
-    fn mode_for_input(input: InputSource) -> HookMode {
-        if input != InputSource::EnUs {
-            return HookMode::External;
-        }
+    fn mode_for_input(_input: InputSource) -> HookMode {
         let enabled =
             SESSION.with(|s| s.borrow().as_ref().map(|session| session.is_enabled()).unwrap_or(true));
         if enabled {
@@ -398,21 +470,24 @@ mod win {
         let shift = GetAsyncKeyState(VK_SHIFT as i32) < 0;
         let caps = GetAsyncKeyState(VK_CAPITAL as i32) & 1 != 0;
 
+        // Không chặn theo layout: người dùng có thể chỉ cài mỗi Vietnamese/UK…
+        // Việc bật/tắt tiếng Việt nằm ở state của hook (Alt+, hoặc click tray).
         let input = input_source();
-        if input != InputSource::EnUs {
-            // VI/JP/ngôn ngữ khác: nhường hoàn toàn cho IME của Windows.
-            report_mode(HookMode::External, input);
-            return CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam);
-        }
         report_mode(mode_for_input(input), input);
 
-        let Some((_foreground_pid, _foreground_window, app)) = foreground_info() else {
+        let Some((_foreground_pid, foreground_window, app)) = foreground_info() else {
             return CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam);
         };
+        // Người dùng có thể đã click sang ô/cửa sổ khác (hoặc Alt+Tab) từ phím
+        // trước: từ đang gõ đã hết hiệu lực. Không reset thì phím này sẽ xoá
+        // đúng số ký tự của từ cũ ở vị trí mới.
+        if context_moved(foreground_window as isize) {
+            forget_word();
+        }
 
         if ctrl || alt || meta {
             if alt && !ctrl && !shift && !meta && kb.vkCode == 0xBC {
-                // Alt+, chỉ toggle khi EN-US; hook sở hữu input source này.
+                // Alt+,: đổi Việt ↔ Anh trên mọi layout.
                 SESSION.with(|s| {
                     if let Some(session) = s.borrow_mut().as_mut() {
                         session.toggle_vietnamese();
@@ -529,8 +604,71 @@ mod win {
 
     #[cfg(test)]
     mod tests {
-        use super::{apply_letter_case, input_from_langid};
+        use super::{
+            apply_letter_case, context_moved, forget_word, input_from_langid, ForegroundApp, MemStore,
+            NoSurrounding, LAST_CONTEXT, SESSION,
+        };
         use crate::hook_state::InputSource;
+        use vfk_engine::testing::WordListDictionary;
+        use vfk_engine::{Config, ImeSession, KeyEvent, OutputMode, Ports};
+
+        fn install_replace_session() {
+            let store = MemStore(std::rc::Rc::new(std::cell::RefCell::new(Config::default())));
+            let ports = Ports {
+                config: Box::new(store),
+                app: Box::new(ForegroundApp),
+                surrounding: Box::new(NoSurrounding),
+                dictionary: Box::new(WordListDictionary::default()),
+            };
+            SESSION.with(|s| *s.borrow_mut() = Some(ImeSession::new(ports, OutputMode::Replace)));
+        }
+
+        fn with_session<T>(f: impl FnOnce(&mut ImeSession) -> T) -> T {
+            SESSION.with(|s| {
+                let mut slot = s.borrow_mut();
+                f(slot.as_mut().expect("session"))
+            })
+        }
+
+        #[test]
+        fn context_moves_only_when_window_or_focus_changes() {
+            LAST_CONTEXT.with(|last| *last.borrow_mut() = None);
+            assert!(context_moved(0x1111), "lần đầu luôn coi là đổi chỗ");
+            assert!(!context_moved(0x1111), "cùng cửa sổ thì không reset");
+            assert!(context_moved(0x2222), "đổi cửa sổ phải reset");
+        }
+
+        /// Lỗi thật trên Windows: gõ xong một từ rồi click sang tab/ô khác (hoặc
+        /// Enter mở trang mới) — hook không thấy gì nên từ cũ còn trong session,
+        /// phím đầu tiên ở chỗ mới xoá đúng số ký tự đó ngay tại vị trí mới.
+        #[test]
+        fn context_switch_must_forget_stale_word() {
+            install_replace_session();
+            for ch in "tieengs".chars() {
+                with_session(|s| s.process_key(&KeyEvent::parse(&ch.to_string())));
+            }
+            let stale = with_session(|s| s.display());
+            assert_eq!(stale, "tiếng", "từ đang gõ vẫn nằm trong session");
+
+            // Chưa reset: phím sau sinh Replace xoá 5 ký tự ở vị trí mới.
+            let dirty = with_session(|s| s.process_key(&KeyEvent::parse("v")));
+            assert!(
+                matches!(dirty, vfk_engine::Action::Replace { delete_before, .. } if delete_before > 0),
+                "phải tái hiện được lỗi khi không reset: {dirty:?}"
+            );
+
+            install_replace_session();
+            for ch in "tieengs".chars() {
+                with_session(|s| s.process_key(&KeyEvent::parse(&ch.to_string())));
+            }
+            forget_word();
+            assert!(with_session(|s| s.display()).is_empty(), "click đi chỗ khác phải quên từ cũ");
+            let clean = with_session(|s| s.process_key(&KeyEvent::parse("v")));
+            assert!(
+                matches!(clean, vfk_engine::Action::PassThrough),
+                "phím đầu tiên ở chỗ mới không được xoá gì: {clean:?}"
+            );
+        }
 
         #[test]
         fn input_language_ids() {

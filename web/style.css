@@ -2284,3 +2284,78 @@ a.header-live:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   .header-inner .ghost-btn { order: 2; margin-left: 0; }
   .header-inner .nav-toggle { order: 3; margin-left: 0; }
 }
+
+/* Lịch sử thay đổi theo nền tảng (mặc định đóng) */
+.history {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fffcf7;
+}
+.history[hidden] { display: none; }
+.history summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  color: #6b3a2a;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  list-style: none;
+}
+.history summary::-webkit-details-marker { display: none; }
+.history summary::before {
+  content: "▸";
+  font-size: 12px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.history[open] summary::before { transform: rotate(90deg); }
+.history-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+.history-body { padding: 0 16px 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.history-version + .history-version { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.history-version h4 { margin: 0 0 6px; color: var(--ink); font-size: 13px; }
+.history-section { margin: 10px 0 2px; color: #6b3a2a; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.history-body ul { margin: 0; padding-left: 18px; }
+.history-body li { margin: 3px 0; }
+.history-body code { font: 400 12px/1.5 var(--mono); background: #f3ece4; border-radius: 4px; padding: 1px 4px; }
+.history-more { list-style: none; color: var(--muted); font-style: italic; padding-left: 0; }
+
+/* Góp ý đã xử lý (mặc định đóng) */
+.handled {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fffcf7;
+}
+.handled summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  color: #6b3a2a;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  list-style: none;
+}
+.handled summary::-webkit-details-marker { display: none; }
+.handled summary::before {
+  content: "▸";
+  font-size: 12px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.handled[open] summary::before { transform: rotate(90deg); }
+.handled-count { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12px; }
+.handled-body { padding: 0 16px 16px; }
+.handled-item { padding: 12px 0; border-top: 1px dashed var(--border); }
+.handled-item:first-child { border-top: 0; padding-top: 2px; }
+.handled-meta { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.handled-msg { margin: 0 0 6px; color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.handled-reply { margin: 0; padding: 8px 12px; border-left: 3px solid #c6281e33; border-radius: 0 8px 8px 0; background: #fff7ef; color: #4a3b33; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }

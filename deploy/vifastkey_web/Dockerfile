@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=app:app app.py /app/app.py
 COPY --chown=app:app admin_portal.py /app/admin_portal.py
+COPY --chown=app:app install-linux.sh /app/install-linux.sh
 COPY --chown=app:app python /app/python
 COPY --chown=app:app static /app/static
 

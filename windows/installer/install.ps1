@@ -9,7 +9,7 @@ $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 
 # Dọn process bản cũ trước khi ghi đè binary (Settings và hook dùng cùng tên file).
-Get-Process vifastkey-settings, vifastkey-replace, vfk-windows -ErrorAction SilentlyContinue |
+Get-Process ViFastKey, vifastkey-settings, vifastkey-replace, vfk-windows -ErrorAction SilentlyContinue |
     Stop-Process -Force
 Start-Sleep -Milliseconds 250
 
@@ -29,8 +29,10 @@ foreach ($arch in @("x64", "x86")) {
     Remove-Item $tsfDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-$exeSrc = Join-Path $here "vifastkey-settings.exe"
-if (-not (Test-Path $exeSrc)) { throw "Không thấy vifastkey-settings.exe cạnh install.ps1." }
+# Gói mới tên ViFastKey.exe; bản cũ vifastkey-settings.exe vẫn nhận.
+$exeSrc = Join-Path $here "ViFastKey.exe"
+if (-not (Test-Path $exeSrc)) { $exeSrc = Join-Path $here "vifastkey-settings.exe" }
+if (-not (Test-Path $exeSrc)) { throw "Không thấy ViFastKey.exe cạnh install.ps1." }
 $installed = Join-Path $dest "vifastkey-settings.exe"
 Copy-Item $exeSrc $installed -Force
 
@@ -65,14 +67,8 @@ Write-Host "Đã cài ViFastKey hook-only: $installed"
 Write-Host "Tự khởi động: HKCU Run\ViFastKey (Settings --hidden)"
 Write-Host "Hook nền: $installed --hook"
 Write-Host ""
-try {
-    $hasEnUs = (Get-WinUserLanguageList -ErrorAction Stop | ForEach-Object { $_.InputMethodTips }) -match '^0409:'
-    if (-not $hasEnUs) {
-        Write-Warning "Chưa thấy English (US) trong input source. Hãy thêm English (United States) và chọn ENG; nếu không ViFastKey sẽ nhường cho VI/JP."
-    }
-} catch {}
-Write-Host "QUAN TRỌNG: chọn English (US) trong Windows input source."
-Write-Host "Nếu chọn Vietnamese/Japanese, ViFastKey sẽ nhường cho bộ gõ Windows."
+Write-Host "Không cần đổi input source trong Windows; Alt+, đổi Việt/Anh."
+Write-Host "Nếu còn dùng Microsoft Vietnamese IME, hãy tắt IME đó để tránh gõ đôi."
 Write-Host "Mở Settings: Start Menu > ViFastKey Settings, hoặc Ctrl+Shift+,"
 Write-Host "Cấu hình: $env:APPDATA\ViFastKey\config.json"
 Write-Host "Chưa ký Authenticode; SmartScreen có thể cảnh báo."

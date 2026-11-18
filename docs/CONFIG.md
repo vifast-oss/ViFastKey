@@ -155,7 +155,7 @@ Windows dùng thêm `%APPDATA%\ViFastKey\windows.json` (không thuộc engine co
 
 | Giá trị | Ý nghĩa |
 |---|---|
-| `hook` (duy nhất) | Hook-only: chỉ xử lý khi input source English US; VI/JP pass-through |
+| `hook` (duy nhất) | Hook-only: xử lý trên mọi layout bàn phím; không cần input source English US |
 
 Từ bản Windows hook-only, `windows.json` chỉ còn `{"backend":"hook"}`. Giá trị
 `tsf`/`auto` cũ được đọc để migration nhưng không còn UI chọn; installer mới ghi

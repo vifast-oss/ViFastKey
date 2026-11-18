@@ -49,6 +49,10 @@ fi
 # Icon for the IBus panel / input source picker.
 ICON_DIR="$PREFIX/share/icons/hicolor/scalable/apps"
 ICON_SRC="$HERE/../../resources/brand/vifastkey-icon.svg"
+# Gói phát hành không có cây resources/: nhận icon nằm cạnh install.sh.
+if [ ! -f "$ICON_SRC" ] && [ -f "$HERE/vifastkey.svg" ]; then
+    ICON_SRC="$HERE/vifastkey.svg"
+fi
 if [ -f "$ICON_SRC" ]; then
     mkdir -p "$ICON_DIR"
     install -m 0644 "$ICON_SRC" "$ICON_DIR/vifastkey.svg"

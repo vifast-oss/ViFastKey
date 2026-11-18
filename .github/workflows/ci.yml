@@ -170,6 +170,11 @@ jobs:
             -DVFK_RUST_PROFILE=release `
             -DVFK_FFI_LIB_DIR="$PWD/rust/target/i686-pc-windows-msvc/release"
           cmake --build build/tsf-x86 --config Release
+      - name: Build + lint Settings/hook (code chỉ biên dịch trên Windows)
+        run: |
+          cd rust
+          cargo build -p vifastkey-settings
+          cargo clippy -p vifastkey-settings --all-targets -- -D warnings
       - uses: actions/upload-artifact@v7
         with:
           name: ViFastKey-windows-tsf
@@ -191,6 +196,17 @@ jobs:
       - run: python -m pip install -e "python[dev]"
       - run: python -m pytest -q python/tests/test_ibus_core.py
       - run: python -m py_compile linux/ibus/ibus_engine.py
+      - name: Kiểm tra script cài một lệnh (Linux)
+        run: |
+          bash -n deploy/vifastkey_web/install-linux.sh
+          grep -q '@VIFK_VERSION@' deploy/vifastkey_web/install-linux.sh
+          grep -q '@VIFK_BASE_URL@' deploy/vifastkey_web/install-linux.sh
+          for asset in vifastkey-ibus-linux.tar.gz \
+                       vifastkey-fcitx5-linux-x86_64.tar.gz \
+                       vifastkey-wayland-linux-x86_64.tar.gz \
+                       vifastkey-settings-linux-x86_64.tar.gz; do
+            grep -qF "\"$asset\"" deploy/vifastkey_web/app.py
+          done
 
   linux-fcitx5-adapter:
     name: Linux Fcitx5 adapter (build)
@@ -328,3 +344,9 @@ jobs:
             target/wasm32-unknown-unknown/release/vfk_wasm.wasm
       - name: Kiểm tra cú pháp JS
         run: node --input-type=module --check < web/app.js
+      - name: Playwright E2E (vùng chọn playground)
+        working-directory: web/test
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm test

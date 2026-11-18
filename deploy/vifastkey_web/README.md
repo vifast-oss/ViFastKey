@@ -22,6 +22,7 @@ Website giới thiệu + playground + API Python cho ViFastKey.
 | `POST /api/download` | Đếm lượt bấm nút tải theo nền tảng |
 | `POST /api/visit` | Đếm lượt xem ẩn danh |
 | `POST /api/feedback` | Góp ý/báo lỗi |
+| `GET /install.sh` | Script cài 1 lệnh cho Linux (IBus/Fcitx5/Wayland/Settings) |
 | `GET /healthz` | Healthcheck cho Docker/Traefik |
 
 Ví dụ:
@@ -73,7 +74,7 @@ trong `docker-compose.yml`. Thư mục `/opt/vifastkey` giữ `data/` (SQLite) v
 ```bash
 # 0) Đóng gói UEFI + đồng bộ mirror tải xuống (asset binary bị gitignore)
 ./uefi/package.sh
-./deploy/vifastkey_web/sync-downloads.sh 0.1.2
+./deploy/vifastkey_web/sync-downloads.sh 0.1.3
 
 # 1) Trên máy local: tạo build context
 ./deploy/vifastkey_web/stage.sh /tmp/vifastkey-stage

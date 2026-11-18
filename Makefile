@@ -6,7 +6,7 @@
 #   make settings    mở UI cấu hình desktop (egui)
 PYTHON ?= python3
 
-.PHONY: test test-python test-rust check conformance web settings macos uefi uefi-package uefi-test deploy-web clean
+.PHONY: test test-python test-rust check conformance web web-test settings macos windows uefi uefi-package uefi-test deploy-web clean
 
 test: test-python test-rust
 
@@ -39,6 +39,10 @@ settings:
 macos:
 	./macos/build.sh
 
+# Build + test + đóng gói trên máy Windows `psvn` (Tailscale).
+windows:
+	./packaging/build-windows-on-psvn.sh
+
 uefi:
 	./uefi/tools/build.sh
 
@@ -48,6 +52,9 @@ uefi-package:
 uefi-test:
 	./uefi/tools/test.sh
 	./uefi/tools/test-ui.sh
+
+web-test:
+	cd web/test && node e2e.js
 
 deploy-web:
 	./deploy/vifastkey_web/deploy-jp.sh

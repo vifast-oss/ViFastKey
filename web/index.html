@@ -287,7 +287,7 @@
 curl -s https://key.vifast.org/api/type \
   -H <span class="c-str">'content-type: application/json'</span> \
   -d <span class="c-str">'{"text":"Tieengs Vieejt","method":"telex","tone":"new"}'</span></code></pre>
-            <div class="api-response" id="api-response">{"output":"Tiếng Việt","engine":"python","version":"0.1.2"}</div>
+            <div class="api-response" id="api-response">{"output":"Tiếng Việt","engine":"python","version":"0.1.3"}</div>
           </div>
           <ul class="api-facts">
             <li><strong>Đúng oracle.</strong> Cùng engine Python sinh conformance cho Rust, không phải bản rút gọn.</li>
@@ -436,24 +436,24 @@ curl -s https://key.vifast.org/api/type \
           </div>
         </article>
       </div>
-      <p class="app-guide-caption">Ảnh minh hoạ từ bản 0.1.2; bấm ảnh để mở lớn. Linux lấy app id từ tiến trình, vẫn có thể nhập tay hoặc dùng JSON.</p>
+      <p class="app-guide-caption">Ảnh minh hoạ từ bản 0.1.3; bấm ảnh để mở lớn. Linux lấy app id từ tiến trình, vẫn có thể nhập tay hoặc dùng JSON.</p>
     </section>
 
     <section class="section wrap">
       <div class="section-head compact" id="tai-ve">
         <div>
-          <div class="eyebrow">Tải về · v0.1.2</div>
+          <div class="eyebrow">Tải về · v0.1.3</div>
           <h2>Chọn nền tảng.<br>Cài trong vài phút.</h2>
         </div>
-        <p>Bản phát hành 0.1.2: Windows hook-only, macOS IMK, Linux IBus/Fcitx5, Android, iOS Simulator, Chrome/Edge và <strong>UEFI x86_64 demo</strong>. Mỗi tab có file tải, yêu cầu hệ thống và các bước cài chi tiết.</p>
+        <p>Bản phát hành 0.1.3 — <b>bản vá Windows</b>: sửa lỗi từ đầu tiên bị hỏng khi gõ tiếp sau khi click sang ô/tab khác hoặc Enter mở trang mới. Windows hook-only, macOS IMK, Linux IBus/Fcitx5, Android, iOS Simulator, Chrome/Edge và <strong>UEFI x86_64 demo</strong>; các gói nền tảng khác giữ nguyên như 0.1.2.</p>
       </div>
 
       <div class="release-bar">
-        <strong>v0.1.2</strong>
+        <strong>v0.1.3</strong>
         <span class="dot" aria-hidden="true"></span>
-        <span>05/11/2026 · Bản phát hành chính thức</span>
+        <span>14/11/2026 · Bản vá Windows (hotfix)</span>
         <a href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Hướng dẫn cài đặt ↗</a>
-        <a href="/downloads/0.1.2/sha256sums.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS ↗</a>
+        <a href="/downloads/0.1.3/sha256sums.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS ↗</a>
         <a href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Hướng dẫn đầy đủ ↗</a>
       </div>
 
@@ -474,12 +474,12 @@ curl -s https://key.vifast.org/api/type \
           <div class="platform-title">
             <div>
               <h3>Windows 10/11 · x64</h3>
-              <p>Hook-only một binary: Settings + tray + hook, không cần TSF, không cần Administrator.</p>
+              <p>Một file duy nhất: Settings + tray + hook + OSD. Không cần cài đặt, không cần TSF, không cần Administrator, không cần đổi ngôn ngữ Windows.</p>
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-windows-hook-0.1.2.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-windows-hook-0.1.2.zip">Tải ViFastKey Hook <span>ZIP</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-settings-windows-x64.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-settings-windows-x64.zip">Chỉ Settings <span>ZIP</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-windows-hook-0.1.3.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-windows-hook-0.1.3.zip">Tải ViFastKey Hook <span>ZIP</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-settings-windows-x64.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-settings-windows-x64.zip">Chỉ Settings <span>ZIP</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -487,10 +487,9 @@ curl -s https://key.vifast.org/api/type \
             <h4>Các bước cài</h4>
             <ol class="steps">
               <li><strong>Tải và giải nén</strong><span>Chuột phải file ZIP → <b>Extract All</b>. Đừng chạy trực tiếp trong file nén.</span></li>
-              <li><strong>Chạy installer</strong><span>Mở PowerShell tại thư mục vừa giải nén:</span><pre class="cmd"><code>Set-ExecutionPolicy -Scope Process Bypass
-.\install.ps1</code></pre><span>Installer chép app vào <code>%LOCALAPPDATA%\ViFastKey</code>, thêm autostart và chạy hook nền. Không cần quyền Administrator.</span></li>
-              <li><strong>Chọn English (US)</strong><span>Settings → Time &amp; language → Language &amp; region → thêm <b>English (United States)</b>, rồi <code>Win+Space</code> chọn <b>ENG</b>. ViFastKey chỉ xử lý khi input source là English US; Vietnamese/Japanese sẽ pass-through.</span></li>
-              <li><strong>Kiểm tra</strong><span>Mở Notepad, gõ <code>Tieengs Vieejt</code> → <code>Tiếng Việt</code>. <code>Alt+,</code> đổi Việt/Anh; <code>Ctrl+Shift+,</code> mở Settings.</span></li>
+              <li><strong>Chạy ViFastKey.exe</strong><span>Double-click <code>ViFastKey.exe</code>. Lần đầu mở, hook, tray và tự khởi động cùng Windows được bật sẵn — không cần cài đặt, không cần quyền Administrator.</span></li>
+              <li><strong>Không cần đổi ngôn ngữ Windows</strong><span>Hook xử lý trên <b>mọi layout bàn phím</b>: không cần thêm English (US), không cần chọn ENG. Đổi Việt ↔ Anh bằng <code>Alt+,</code> hoặc click biểu tượng khay; mỗi lần đổi có popup giữa màn hình.</span></li>
+              <li><strong>Kiểm tra</strong><span>Mở Notepad, gõ <code>Tieengs Vieejt</code> → <code>Tiếng Việt</code>. <code>Alt+,</code> đổi Việt/Anh; <code>Ctrl+Shift+,</code> mở Settings; đóng cửa sổ (X) là thu xuống khay.</span></li>
               <li><strong>Nếu SmartScreen cảnh báo</strong><span>Bản chưa ký số: bấm <b>More info → Run anyway</b>. Chỉ tải từ trang này hoặc GitHub Release chính thức.</span></li>
             </ol>
           </div>
@@ -500,19 +499,25 @@ curl -s https://key.vifast.org/api/type \
               <li>Windows 10/11 64-bit</li>
               <li>Không cần Administrator, TSF hay runtime</li>
               <li>Cấu hình: <code>%APPDATA%\ViFastKey</code></li>
-              <li>Tray: logo Việt · <code>E</code> Anh · logo mờ khi nhường IME</li>
+              <li>Tray: logo Việt · <code>E</code> Anh</li>
+              <li>Popup giữa màn hình mỗi lần đổi chế độ</li>
             </ul>
-            <div class="note">Đang dùng Microsoft Vietnamese/Japanese? Chuyển input source sang <b>ENG</b> để ViFastKey xử lý, hoặc để nguyên để nhường bộ gõ hệ thống.</div>
+            <div class="note">Còn bật Microsoft Vietnamese IME? Tắt IME đó khi gõ bằng ViFastKey (hoặc <code>Alt+,</code> chuyển ViFastKey sang English) để tránh gõ đôi.</div>
             <div class="note">Game/anti-cheat có thể chặn hook. Thêm game vào <b>Ứng dụng → loại trừ</b> hoặc chuyển English trước khi chơi.</div>
           </aside>
         </div>
         <details class="trouble">
           <summary>Xử lý sự cố Windows</summary>
           <div class="trouble-body">
-            <p><b>Gõ bị đôi hoặc không gõ được:</b> kiểm tra input source đang là English US (ENG), không phải Vietnamese; mở Settings → kiểm tra trạng thái hook.</p>
-            <p><b>Không thấy tray:</b> chạy lại <code>vifastkey-settings.exe</code> hoặc kiểm tra Task Manager; menu tray → <b>Thoát</b> rồi mở lại.</p>
-            <p><b>Gỡ:</b> chạy <code>.\uninstall.ps1</code>; config/macro trong <code>%APPDATA%\ViFastKey</code> được giữ lại.</p>
+            <p><b>Gõ bị đôi:</b> đang bật thêm Microsoft Vietnamese IME — tắt IME đó hoặc <code>Alt+,</code> chuyển ViFastKey sang English.</p>
+            <p><b>Không gõ được:</b> kiểm tra biểu tượng khay (logo = Việt, <code>E</code> = Anh); mở Settings → tab Chẩn đoán → trạng thái hook.</p>
+            <p><b>Không thấy tray:</b> chạy lại <code>ViFastKey.exe</code> hoặc kiểm tra Task Manager; menu tray → <b>Thoát</b> rồi mở lại.</p>
+            <p><b>Gỡ:</b> menu tray → <b>Thoát</b>, xoá <code>ViFastKey.exe</code> và <code>%APPDATA%\ViFastKey</code>; tắt tự khởi động ở Task Manager → Startup.</p>
           </div>
+        </details>
+        <details class="history" data-platform="windows">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
         </details>
       </section>
 
@@ -526,7 +531,7 @@ curl -s https://key.vifast.org/api/type \
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-macos-imk-universal.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-macos-imk-universal.zip">Tải bản macOS <span>ZIP</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-macos-imk-universal.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-macos-imk-universal.zip">Tải bản macOS <span>ZIP</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -564,6 +569,10 @@ curl -s https://key.vifast.org/api/type \
             <p><b>Gỡ:</b> xoá app trong <code>~/Library/Input Methods</code>, xoá input source và logout/login.</p>
           </div>
         </details>
+        <details class="history" data-platform="macos">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <!-- Linux -->
@@ -576,10 +585,10 @@ curl -s https://key.vifast.org/api/type \
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-ibus-linux.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-ibus-linux.tar.gz">IBus <span>TAR.GZ</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-fcitx5-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-fcitx5-linux-x86_64.tar.gz">Fcitx5 <span>TAR.GZ</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-wayland-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-wayland-linux-x86_64.tar.gz">Wayland <span>TAR.GZ</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-settings-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-settings-linux-x86_64.tar.gz">Settings UI <span>TAR.GZ</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-ibus-linux.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-ibus-linux.tar.gz">IBus <span>TAR.GZ</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-fcitx5-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-fcitx5-linux-x86_64.tar.gz">Fcitx5 <span>TAR.GZ</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-wayland-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-wayland-linux-x86_64.tar.gz">Wayland <span>TAR.GZ</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-settings-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-settings-linux-x86_64.tar.gz">Settings UI <span>TAR.GZ</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -587,15 +596,20 @@ curl -s https://key.vifast.org/api/type \
             <h4>Các bước cài</h4>
             <ol class="steps">
               <li><strong>Chọn đúng một adapter</strong><span>GNOME/IBus → gói IBus. KDE/Fcitx5 → gói Fcitx5. Sway/Hyprland/niri → Wayland standalone. <b>Không cài nhiều hơn một</b>.</span></li>
-              <li><strong>Cài IBus</strong><span>Giải nén và chạy installer:</span><pre class="cmd"><code>tar -xzf vifastkey-ibus-linux.tar.gz
-cd vifastkey-ibus
-./install.sh</code></pre><span>Cần <code>ibus</code>, <code>python3-gi</code>, <code>gir1.2-ibus-1.0</code> (Ubuntu/Debian).</span></li>
-              <li><strong>Cài Fcitx5</strong><span>Giải nén và chạy installer:</span><pre class="cmd"><code>tar -xzf vifastkey-fcitx5-linux-x86_64.tar.gz
-cd vifastkey-fcitx5
-./install.sh</code></pre><span>Cần <code>fcitx5</code> và frontend GTK/Qt tương ứng.</span></li>
-              <li><strong>Cài Wayland standalone</strong><span>Cho compositor hỗ trợ <code>zwp_input_method_v2</code>:</span><pre class="cmd"><code>tar -xzf vifastkey-wayland-linux-x86_64.tar.gz
-cd vifastkey-wayland
-./install.sh</code></pre><span>Xem <code>linux/wayland/README.md</code> để biết giới hạn và cách chạy.</span></li>
+              <li><strong>Cài bằng một lệnh (khuyến nghị)</strong><span>Tự nhận desktop, tải gói của bản phát hành, đối chiếu SHA256 rồi mới cài:</span><pre class="cmd"><code>curl -fsSLo /tmp/vfk.sh https://key.vifast.org/install.sh
+less /tmp/vfk.sh        # xem qua
+bash /tmp/vfk.sh        # --adapter=ibus|fcitx5|wayland|settings</code></pre><span>Không cần root; chỉ IBus/Fcitx5 mới hỏi <code>sudo</code> một lần. Gỡ: <code>bash /tmp/vfk.sh --uninstall --adapter=…</code>. <b>Đừng dùng <code>curl | sh</code></b> cho IBus/Fcitx5 — khi pipe, <code>sudo</code> không nhập được mật khẩu.</span></li>
+              <li><strong>Arch Linux / Manjaro: thêm <code>--deps</code></strong><span>Script tự nhận distro và cài gói hệ thống bằng <code>pacman</code> (<code>gnome</code> → <code>ibus python-pip python-gobject</code>; <code>plasma</code> → <code>fcitx5 fcitx5-gtk fcitx5-qt</code>), nên không phải tra tên gói:</span><pre class="cmd"><code>bash /tmp/vfk.sh --adapter=ibus --deps   # Arch/GNOME
+bash /tmp/vfk.sh --adapter=fcitx5 --deps # Arch/KDE Plasma</code></pre><span>Hỗ trợ <code>pacman</code> (Arch/Manjaro/EndeavourOS/CachyOS), <code>apt</code> (Ubuntu/Debian), <code>dnf</code> (Fedora), <code>zypper</code> (openSUSE). Distro lạ thì script in đúng gói cần cài thay vì đoán.</span></li>
+              <li><strong>Cài tay — IBus</strong><span>Tải <code>vifastkey-ibus-linux.tar.gz</code> rồi:</span><pre class="cmd"><code>mkdir -p vifastkey-ibus
+tar -xzf vifastkey-ibus-linux.tar.gz -C vifastkey-ibus
+cd vifastkey-ibus &amp;&amp; ./install.sh   # hỏi sudo một lần</code></pre><span>Gói phụ thuộc: Ubuntu/Debian <code>ibus python3-gi gir1.2-ibus-1.0 python3-pip</code> · Arch <code>ibus python-gobject python-pip</code> · Fedora <code>ibus python3-gobject python3-pip</code>. Hoặc để <code>--deps</code> tự cài.</span></li>
+              <li><strong>Cài tay — Fcitx5</strong><span>Gói dùng prefix <code>/usr</code>, không có <code>install.sh</code> riêng:</span><pre class="cmd"><code>sudo tar -xzf vifastkey-fcitx5-linux-x86_64.tar.gz -C /
+fcitx5 -r</code></pre><span>Cần <code>fcitx5</code> và frontend GTK/Qt tương ứng. Gói build trên Ubuntu nên <code>.so</code> rơi vào <code>/usr/lib/x86_64-linux-gnu/fcitx5/</code>; trên <b>Arch</b> phải chuyển về đúng thư mục, nếu không fcitx5 không nạp addon: <code>sudo install -Dm755 /usr/lib/x86_64-linux-gnu/fcitx5/libvifastkey.so /usr/lib/fcitx5/libvifastkey.so</code> — hoặc để <code>--adapter=fcitx5 --deps</code> tự làm.</span></li>
+              <li><strong>Cài tay — Wayland standalone</strong><span>Cho compositor hỗ trợ <code>zwp_input_method_v2</code>:</span><pre class="cmd"><code>mkdir -p vifastkey-wayland
+tar -xzf vifastkey-wayland-linux-x86_64.tar.gz -C vifastkey-wayland
+cd vifastkey-wayland &amp;&amp; ./install.sh
+systemctl --user enable --now vifastkey-wayland.service</code></pre><span>Xem <code>linux/wayland/README.md</code> để biết giới hạn và cách chạy.</span></li>
               <li><strong>Thêm input method</strong><span>IBus: Settings → Keyboard → Input Sources → <b>+</b> → Vietnamese → ViFastKey. Fcitx5: Configuration → Input Method → <b>+</b> → ViFastKey. Wayland: chọn ViFastKey trong input method của compositor.</span></li>
               <li><strong>Kiểm tra</strong><span>Logout/login nếu cần; mở terminal chạy <code>ibus restart</code> (IBus) rồi gõ thử.</span></li>
             </ol>
@@ -621,6 +635,10 @@ cd vifastkey-wayland
             <p><b>Thiếu thư viện Settings UI:</b> cài <code>libxkbcommon</code>, <code>libwayland</code>, <code>libx11</code>, <code>libgl1</code> theo distro.</p>
           </div>
         </details>
+        <details class="history" data-platform="linux">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <!-- Android -->
@@ -633,7 +651,7 @@ cd vifastkey-wayland
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-android-debug.apk?v=27" target="_blank" rel="noopener noreferrer" data-download="vifastkey-android-debug.apk">Tải APK <span>APK</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-android-debug.apk?v=27" target="_blank" rel="noopener noreferrer" data-download="vifastkey-android-debug.apk">Tải APK <span>APK</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -667,6 +685,10 @@ cd vifastkey-wayland
             <p><b>Gõ không ra dấu:</b> kiểm tra kiểu gõ trong Settings (Telex/VNI) và chế độ Việt/Anh.</p>
           </div>
         </details>
+        <details class="history" data-platform="android">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <!-- iOS -->
@@ -679,7 +701,7 @@ cd vifastkey-wayland
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-ios-simulator.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-ios-simulator.zip">Tải Simulator <span>ZIP</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-ios-simulator.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-ios-simulator.zip">Tải Simulator <span>ZIP</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -711,6 +733,10 @@ cd vifastkey-wayland
             <p><b>Không thấy bàn phím:</b> Simulator Settings → General → Keyboard → Keyboards → Add New Keyboard; bật Full Keyboard Access nếu cần.</p>
           </div>
         </details>
+        <details class="history" data-platform="ios">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <!-- Chrome/Edge -->
@@ -723,7 +749,7 @@ cd vifastkey-wayland
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-chrome-extension.zip">Tải extension <span>ZIP</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-chrome-extension.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-chrome-extension.zip">Tải extension <span>ZIP</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -755,6 +781,10 @@ cd vifastkey-wayland
             <p><b>Không gõ được trên trang:</b> reload trang sau khi cài; một số trang chặn extension hoặc dùng contenteditable đặc biệt.</p>
           </div>
         </details>
+        <details class="history" data-platform="extension">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <!-- UEFI -->
@@ -763,11 +793,11 @@ cd vifastkey-wayland
           <div class="platform-title">
             <div>
               <h3>UEFI x86_64 · bản demo đầu tiên <span class="badge-new">Mới</span></h3>
-              <p>Phát hành 05/11/2026 · v0.1.2 UEFI demo. Chạy trước khi OS boot: editor Telex/VNI, logo + URL trang chủ, GOP + font tiếng Việt nhúng và QR trong help.</p>
+              <p>Phát hành 14/11/2026 · v0.1.3 UEFI demo. Chạy trước khi OS boot: editor Telex/VNI, logo + URL trang chủ, GOP + font tiếng Việt nhúng và QR trong help.</p>
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-uefi-x86_64.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-uefi-x86_64.zip">Tải UEFI demo <span>ZIP</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-uefi-x86_64.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-uefi-x86_64.zip">Tải UEFI demo <span>ZIP</span></a>
             <a class="dl-btn" href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Hướng dẫn UEFI ↗</a>
           </div>
         </div>
@@ -803,6 +833,10 @@ cd vifastkey-wayland
             <p><b>F10 quay về boot menu:</b> đúng thiết kế; rút USB rồi khởi động lại máy.</p>
           </div>
         </details>
+        <details class="history" data-platform="uefi">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <!-- CLI / Web -->
@@ -815,10 +849,10 @@ cd vifastkey-wayland
             </div>
           </div>
           <div class="dl-row">
-            <a class="dl-btn primary" href="/downloads/0.1.2/vifastkey-cli-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-cli-linux-x86_64.tar.gz">CLI Linux <span>TAR.GZ</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-cli-macos.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-cli-macos.tar.gz">CLI macOS <span>TAR.GZ</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-cli-windows-x64.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-cli-windows-x64.zip">CLI Windows <span>ZIP</span></a>
-            <a class="dl-btn" href="/downloads/0.1.2/vifastkey-wasm.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-wasm.zip">WASM <span>ZIP</span></a>
+            <a class="dl-btn primary" href="/downloads/0.1.3/vifastkey-cli-linux-x86_64.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-cli-linux-x86_64.tar.gz">CLI Linux <span>TAR.GZ</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-cli-macos.tar.gz" target="_blank" rel="noopener noreferrer" data-download="vifastkey-cli-macos.tar.gz">CLI macOS <span>TAR.GZ</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-cli-windows-x64.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-cli-windows-x64.zip">CLI Windows <span>ZIP</span></a>
+            <a class="dl-btn" href="/downloads/0.1.3/vifastkey-wasm.zip" target="_blank" rel="noopener noreferrer" data-download="vifastkey-wasm.zip">WASM <span>ZIP</span></a>
           </div>
         </div>
         <div class="platform-body">
@@ -844,6 +878,10 @@ cd vifastkey-wayland
             <div class="note">CLI/API phù hợp để tích hợp vào tool khác; bản desktop/mobile mới là bộ gõ dùng hằng ngày.</div>
           </aside>
         </div>
+        <details class="history" data-platform="cli">
+          <summary>Lịch sử thay đổi <span class="history-count"></span></summary>
+          <div class="history-body"></div>
+        </details>
       </section>
 
       <div class="download-foot">
@@ -851,7 +889,7 @@ cd vifastkey-wayland
         <a href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Hướng dẫn đầy đủ</a>
         <a href="#go-thu">Gõ thử WASM</a>
         <a href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Cài đặt</a>
-        <a href="/downloads/0.1.2/sha256sums.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS</a>
+        <a href="/downloads/0.1.3/sha256sums.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS</a>
       </div>
     </section>
     <section class="section wrap">
@@ -887,6 +925,20 @@ cd vifastkey-wayland
     </section>
 
 
+    <section class="section wrap" id="gop-y-da-xu-ly" hidden>
+      <div class="section-head compact">
+        <div>
+          <div class="eyebrow">Góp ý</div>
+          <h2>Đã xử lý.</h2>
+        </div>
+        <p>Góp ý và báo lỗi đã xử lý, kèm phản hồi công khai. Không hiển thị liên hệ hay thông tin ẩn danh.</p>
+      </div>
+      <details class="handled">
+        <summary>Mở danh sách góp ý đã xử lý <span class="handled-count" id="handled-count"></span></summary>
+        <div class="handled-body" id="handled-list"></div>
+      </details>
+    </section>
+
     <section class="section wrap">
       <div class="section-head compact" id="thong-ke">
         <div>
@@ -908,7 +960,7 @@ cd vifastkey-wayland
           <h3>Lượt bấm tải theo nền tảng</h3>
           <div id="download-platforms"><p class="stats-empty">Đang tải…</p></div>
         </div>
-        <p class="stats-note">“Khách ẩn danh” là ước lượng theo hash visitor/IP; không lưu nội dung gõ thử hay IP thô. Lượt tải chỉ đếm lúc bấm nút trên landing, không phải số file đã tải xong. <a href="/admin" rel="noopener noreferrer" target="_blank">Mở trang admin ↗</a></p>
+        <p class="stats-note">“Khách ẩn danh” là ước lượng theo hash visitor/IP; không lưu nội dung gõ thử hay IP thô. Lượt tải chỉ đếm lúc bấm nút trên landing, không phải số file đã tải xong. <a href="/admin" rel="noopener noreferrer" target="_blank">Admin</a></p>
       </div>
     </section>
   
@@ -938,7 +990,7 @@ cd vifastkey-wayland
     </div>
     <p style="margin:18px 0 0"><a href="https://github.com/vifast-oss/ViFastKey/releases" target="_blank" rel="noopener noreferrer">Xem tất cả bản phát hành trên GitHub →</a></p>
   </section>
-  <script src="releases.js?v=20261108b" defer></script>
+  <script src="releases.js?v=20261115a" defer></script>
 </main>
 
   <footer class="site-footer">
@@ -964,8 +1016,9 @@ cd vifastkey-wayland
     </div>
   </footer>
 
-  <script type="module" src="app.js?v=20261105a"></script>
-  <script type="module" src="server-demo.js?v=20261105a"></script>
-  <script src="ui.js?v=20261108" defer></script>
+  <script type="module" src="app.js?v=20261115a"></script>
+  <script type="module" src="server-demo.js?v=20261115a"></script>
+  <script type="module" src="changelog.js?v=20261115a"></script>
+  <script src="ui.js?v=20261115a" defer></script>
 </body>
 </html>

@@ -9,68 +9,40 @@ web/WASM và build từ source ở các mục sau.
 
 ## Windows 10/11 — Hook-only (khuyến nghị)
 
-Từ bản này Windows dùng **keyboard hook**, không cài TSF, không cần ký.
+Từ bản này Windows dùng **keyboard hook**, không cài TSF, không cần ký, không cần
+Administrator, và **không cần cài thêm ngôn ngữ hay chọn English (US)** trong Windows.
 
-1. Tải `vifastkey-windows-hook-0.1.2.zip`.
-2. Chuột phải → **Extract All** (đừng chạy trực tiếp trong ZIP).
-3. Mở PowerShell tại thư mục đã giải nén:
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\install.ps1
-```
-
-Không cần Administrator. Installer sẽ:
-
-- chép `vifastkey-settings.exe` vào `%LOCALAPPDATA%\ViFastKey`;
-- thêm autostart `ViFastKey` (Settings chạy `--hidden` vào tray);
-- chạy hook nền bằng chính binary đó (`--hook`);
-- gỡ TSF/ bản hook cũ nếu có.
-
-4. Trong Windows, chọn input source **English (US)**:
-
-```text
-Settings → Time & language → Language & region
-→ Add a language → English (United States)
-→ Win+Space chọn ENG
-```
-
-5. Mở **ViFastKey Settings** từ Start Menu hoặc `Ctrl+Shift+,`.
+1. Tải `vifastkey-windows-hook-0.1.3.zip` rồi giải nén (Chuột phải → **Extract All**).
+2. Chạy **`ViFastKey.exe`** — một file duy nhất, không cần cài đặt. Hook, tray và
+   tự khởi động cùng Windows được bật ngay; cửa sổ cấu hình mở ra để xem thông tin.
+3. Gõ thử `Tieengs Vieejt` → `Tiếng Việt` ở bất kỳ ứng dụng nào.
+4. Đổi Việt ↔ Anh: `Alt+,` hoặc click biểu tượng ở khay. Mỗi lần đổi có popup giữa
+   màn hình báo trạng thái mới.
 
 Nếu SmartScreen cảnh báo: **More info → Run anyway** (bản chưa ký).
-
-Sau khi nâng cấp từ bản TSF cũ, hãy đăng xuất/đăng nhập một lần để xoá
-ViFastKey TSF khỏi language list; installer đã cố gắng unregister nhưng DLL có thể
-đang được app cũ giữ.
 
 ### Trạng thái tray
 
 | Icon | Ý nghĩa |
 |---|---|
-| Logo ViFastKey | Hook đang gõ tiếng Việt |
-| `E` | Hook đang English |
-| Logo mờ/xám | Đang nhường Microsoft Vietnamese/Japanese hoặc Game Mode |
-| Toast | Hiện khi đổi Việt/Anh hoặc khi nhường bộ gõ Windows |
+| Logo ViFastKey | Đang gõ tiếng Việt |
+| `E` | Đang English (phím đi qua nguyên văn) |
+| Popup giữa màn hình | Hiện mỗi khi đổi Việt/Anh |
 
-- `Alt+,`: đổi Việt ↔ Anh khi Windows đang English US.
+- `Alt+,`: đổi Việt ↔ Anh trên mọi layout.
 - **Click trái tray**: đổi Việt ↔ Anh; **double-click** mở Settings; chuột phải mở menu.
 - `Ctrl+Shift+,`: mở Settings.
 - Nút X: ẩn xuống tray. Thoát hẳn: menu tray → **Thoát**.
 
-### Input source và tránh gõ đôi
+### Ngôn ngữ Windows và tránh gõ đôi
 
-Hook chỉ xử lý khi foreground dùng **English US (HKL 0x0409)**:
+Hook xử lý trên **mọi layout bàn phím** — không cần English (US), tiếng Việt hay
+bất kỳ input source nào.
 
-| Windows input | ViFastKey |
-|---|---|
-| English US | xử lý Việt/Anh; Alt+, hoạt động |
-| Vietnamese | pass-through, nhường Microsoft Vietnamese |
-| Japanese | pass-through cả English/Japanese mode |
-| Ngôn ngữ khác | pass-through |
-
-Muốn dùng ViFastKey: chọn **ENG**. Muốn dùng bộ gõ Windows: chọn **VIE/JP**.
-`0x0409` là language ID; nếu bạn dùng Dvorak/US International, hãy chuyển về
-US QWERTY để engine nhận phím đúng.
+- Chỉ dùng ViFastKey: không phải đổi gì trong Windows.
+- Vẫn dùng Microsoft Vietnamese IME: tắt IME đó khi gõ bằng ViFastKey (hoặc `Alt+,`
+  để chuyển ViFastKey sang English), nếu không sẽ bị gõ đôi.
+- Bàn phím Dvorak/US International: engine lấy ký tự theo layout đang chọn.
 
 ### Game
 
@@ -80,12 +52,10 @@ US QWERTY để engine nhận phím đúng.
 
 ### Gỡ
 
-```powershell
-.\uninstall.ps1
-```
-
-Giữ `config.json`, macro và `settings-ui.json`. Xoá sạch thêm
-`%APPDATA%\ViFastKey`.
+- Thoát: menu khay → **Thoát**.
+- Tự khởi động: Task Manager → tab **Startup** → tắt **ViFastKey** (hoặc xoá giá trị
+  `ViFastKey` trong `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- Xoá cấu hình: `%APPDATA%\ViFastKey`.
 
 ## macOS 12+ — IMK
 
@@ -135,6 +105,41 @@ Adapter dùng IMK preedit, menu Telex/Simple Telex/VNI, macro và app profile.
 
 Chỉ chọn một dòng theo môi trường đang dùng; không cài cả ba.
 
+## Linux — cài bằng một lệnh (khuyến nghị)
+
+Không muốn tự giải nén/gõ từng bước? Script cài chính thức tự chọn đúng gói,
+**đối chiếu SHA256** với `sha256sums.txt` của bản phát hành rồi mới cài:
+
+```bash
+curl -fsSLo /tmp/vfk.sh https://key.vifast.org/install.sh
+less /tmp/vfk.sh        # xem qua trước khi chạy
+bash /tmp/vfk.sh        # tự nhận IBus / Fcitx5 / Wayland
+```
+
+- Cài vào `$HOME` cho user hiện tại, **không cần root**; chỉ IBus/Fcitx5 mới hỏi
+  `sudo` một lần (IBus ghi component vào `/usr/share/ibus/component`, Fcitx5
+  chép addon vào `/usr`).
+- Cài xong script in đúng các bước cuối: đăng xuất/đăng nhập, thêm input source.
+- **Đừng dùng `curl … | sh`** cho IBus/Fcitx5: khi pipe, stdin là chính script nên
+  `sudo` không nhập được mật khẩu. Script sẽ dừng và in lệnh cần chạy thay vì
+  cài nửa chừng.
+
+```bash
+# Chọn tay adapter khi script nhận nhầm desktop
+bash /tmp/vfk.sh --adapter=ibus       # GNOME/IBus
+bash /tmp/vfk.sh --adapter=fcitx5     # KDE/Fcitx5
+bash /tmp/vfk.sh --adapter=wayland    # Sway/Hyprland/niri
+bash /tmp/vfk.sh --adapter=settings   # chỉ UI cấu hình (không phải bộ gõ)
+
+# Xem trước, ghim bản, hoặc gỡ
+bash /tmp/vfk.sh --dry-run
+bash /tmp/vfk.sh --version=0.1.3
+bash /tmp/vfk.sh --uninstall --adapter=ibus
+```
+
+Yêu cầu: `bash`, `curl` (hoặc `wget`), `tar`; gói x86_64 — riêng IBus chạy được
+mọi kiến trúc vì engine là Python. Cài tay vẫn được: xem từng adapter bên dưới.
+
 ## Linux — Wayland standalone (Sway / Hyprland / niri)
 
 Gói `vifastkey-wayland-linux-x86_64.tar.gz` dùng `zwp_input_method_v2` +
@@ -142,9 +147,9 @@ Gói `vifastkey-wayland-linux-x86_64.tar.gz` dùng `zwp_input_method_v2` +
 IBus bên dưới.
 
 ```bash
-tar -xzf vifastkey-wayland-linux-x86_64.tar.gz
-cd vifastkey-wayland
-./install.sh
+mkdir -p vifastkey-wayland
+tar -xzf vifastkey-wayland-linux-x86_64.tar.gz -C vifastkey-wayland
+cd vifastkey-wayland && ./install.sh
 systemctl --user enable --now vifastkey-wayland.service
 ```
 
@@ -160,9 +165,9 @@ Nếu thiếu `zwp_input_method_manager_v2`, compositor không hỗ trợ. Chi t
 ## Linux — IBus
 
 ```bash
-tar -xzf vifastkey-ibus-linux.tar.gz
-cd vifastkey-ibus
-./install.sh
+mkdir -p vifastkey-ibus
+tar -xzf vifastkey-ibus-linux.tar.gz -C vifastkey-ibus
+cd vifastkey-ibus && ./install.sh   # hỏi sudo một lần để ghi component XML vào /usr
 ```
 
 Sau đó:
@@ -182,9 +187,9 @@ Cần `ibus`, `python3-gi`, `gir1.2-ibus-1.0` (Ubuntu/Debian). Chi tiết:
 ## Linux — Fcitx5
 
 ```bash
-tar -xzf vifastkey-fcitx5-linux-x86_64.tar.gz
-cd vifastkey-fcitx5
-./install.sh
+# Gói dùng prefix /usr nên cần sudo; không có install.sh riêng.
+sudo tar -xzf vifastkey-fcitx5-linux-x86_64.tar.gz -C /
+fcitx5 -r
 ```
 
 Thêm **ViFastKey** trong Fcitx5 Configuration → Input Method; logout/login nếu
@@ -307,7 +312,7 @@ Xcode. TSF cũ nằm trong `windows/tsf/` chỉ để tham khảo/legacy, **khô
 
 | Kênh | Trạng thái |
 |---|---|
-| Website `/downloads/0.1.2/` | Mirror chính khi GitHub tạm khoá |
+| Website `/downloads/0.1.3/` | Mirror chính khi GitHub tạm khoá |
 | GitHub Release | Có asset UEFI `vifastkey-uefi-x86_64.zip` cùng các nền tảng khác |
 | UEFI demo | `vifastkey-uefi-x86_64.zip`, chạy trước OS; chưa ký Secure Boot |
 | Winget/Scoop/Homebrew | Chưa có; cần installer/ký |

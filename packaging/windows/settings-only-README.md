@@ -1,8 +1,8 @@
 # ViFastKey Settings (chỉ UI cấu hình)
 
 Gói này **chỉ chứa `vifastkey-settings.exe`**, không chứa hook.
-Để gõ tiếng Việt trên Windows, hãy dùng gói **`vifastkey-windows-hook-0.1.2.zip`** —
-gói đó có Settings + hook + installer và hướng dẫn đầy đủ.
+Để gõ tiếng Việt trên Windows, hãy dùng gói **`vifastkey-windows-hook-0.1.3.zip`** —
+gói đó chỉ cần chạy `ViFastKey.exe` là có Settings + hook, kèm hướng dẫn đầy đủ.
 
 ## Tính năng UI
 

@@ -228,6 +228,39 @@ function setupServerDemo() {
   });
 }
 
+// Góp ý đã xử lý: chỉ hiện khi API trả về mục có phản hồi công khai.
+async function loadHandledFeedback() {
+  const section = byId("gop-y-da-xu-ly");
+  const list = byId("handled-list");
+  const count = byId("handled-count");
+  if (!section || !list) return;
+  try {
+    const data = await api("/api/feedback/handled");
+    const items = Array.isArray(data?.items) ? data.items : [];
+    if (!items.length) return;
+    list.textContent = "";
+    for (const item of items) {
+      const article = document.createElement("article");
+      article.className = "handled-item";
+      const meta = document.createElement("span");
+      meta.className = "handled-meta";
+      meta.textContent = `${item.category || "Góp ý"} · ${item.time || ""}`;
+      const message = document.createElement("p");
+      message.className = "handled-msg";
+      message.textContent = item.message || "";
+      const reply = document.createElement("p");
+      reply.className = "handled-reply";
+      reply.textContent = item.reply || "";
+      article.append(meta, message, reply);
+      list.appendChild(article);
+    }
+    if (count) count.textContent = `${items.length} mục`;
+    section.hidden = false;
+  } catch {
+    // API chưa có endpoint (bản cũ) — để phần này ẩn.
+  }
+}
+
 function setupFeedback() {
   const form = byId("feedback-form");
   const status = byId("feedback-status");
@@ -338,4 +371,5 @@ setupPlatformTabs();
 setupDownloads();
 loadMeta();
 loadStats();
+loadHandledFeedback();
 trackVisit();

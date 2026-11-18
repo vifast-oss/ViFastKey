@@ -233,6 +233,7 @@ jobs:
           mkdir -p ibus-package
           cp linux/ibus/ibus_engine.py linux/ibus/install.sh \
              linux/ibus/vifastkey.xml.in linux/ibus/README.md ibus-package/
+          cp resources/brand/vifastkey-icon.svg ibus-package/vifastkey.svg
           cp python/dist/vifastkey-*.whl ibus-package/
           tar -czf vifastkey-ibus-linux.tar.gz -C ibus-package .
       - uses: actions/upload-artifact@v7
@@ -366,8 +367,9 @@ jobs:
           body: |
             ViFastKey ${{ github.ref_name }} — bộ gõ tiếng Việt Telex, Simple Telex, VNI, VIQR.
 
-            **Windows:** tải `vifastkey-windows-hook.zip`, giải nén và chạy `install.ps1`;
-            một binary hook-only, không cần TSF/ký. Chọn English (US) trong input source.
+            **Windows:** tải `vifastkey-windows-hook.zip`, giải nén và chạy `ViFastKey.exe`;
+            một file duy nhất (UI + tray + hook + OSD), không cần cài, không cần TSF/ký,
+            không cần chọn English (US). `Alt+,` hoặc click tray đổi Việt/Anh (có popup giữa màn hình).
             **Linux:** `vifastkey-ibus-linux.tar.gz` (IBus), `vifastkey-fcitx5-linux-x86_64.tar.gz` (Fcitx5),
             `vifastkey-settings-linux-x86_64.tar.gz` (UI cấu hình).
             **Web/WASM:** `vifastkey-wasm.zip`.

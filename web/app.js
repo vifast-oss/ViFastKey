@@ -160,9 +160,19 @@ function updateMeta() {
 function render() {
   if (!renderEnabled || !state.ready) return;
   const scroll = pad.scrollTop;
-  pad.value = state.text;
-  const pos = cpToUtf16(state.text, state.cursor);
-  pad.setSelectionRange(pos, pos);
+  // Văn bản không đổi mà người dùng đang quét khối (Shift+mũi tên, bôi chuột)
+  // thì phải giữ nguyên vùng chọn. Trước đây render() luôn thu gọn caret về
+  // state.cursor nên mỗi lần keyup/click là vùng chọn bị reset.
+  const changed = pad.value !== state.text;
+  const keepSelection = !changed && pad.selectionStart !== pad.selectionEnd;
+  if (changed) pad.value = state.text;
+  // Không gọi setSelectionRange khi đang giữ vùng chọn: nó làm mất hướng
+  // caret (backward/forward), khiến Shift+ArrowRight sau Shift+ArrowLeft
+  // không thu hẹp được vùng chọn.
+  if (!keepSelection) {
+    const pos = cpToUtf16(state.text, state.cursor);
+    pad.setSelectionRange(pos, pos);
+  }
   pad.scrollTop = scroll;
   updateMeta();
 }
