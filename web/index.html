@@ -26,7 +26,7 @@
   <meta name="twitter:title" content="ViFastKey — Bộ gõ tiếng Việt">
   <meta name="twitter:description" content="Bộ gõ tiếng Việt nhỏ, nhanh, thuần logic. Gõ thử WASM và gọi API Python.">
   <meta name="twitter:image" content="https://key.vifast.org/brand/og-1200.png">
-  <link rel="stylesheet" href="style.css?v=20261109a">
+  <link rel="stylesheet" href="style.css?v=20261118a">
   <noscript><style>
     /* Không có JS: hiện đủ hướng dẫn thay vì chỉ panel đầu. */
     .platform-panel[hidden] { display: block !important; margin-bottom: 16px; }
@@ -303,9 +303,9 @@ curl -s https://key.vifast.org/api/type \
       <div class="section-head" id="san-pham">
         <div>
           <div class="eyebrow">Sản phẩm</div>
-          <h2>Ba sản phẩm,<br>một hệ sinh thái.</h2>
+          <h2>Năm sản phẩm,<br>một hệ sinh thái.</h2>
         </div>
-        <p>Cùng local-first, cùng giấy phép MIT hoặc Apache-2.0: một bên gõ thành chữ, một bên đọc thành tiếng, một bên giữ lõi hệ điều hành.</p>
+        <p>Cùng local-first, cùng giấy phép MIT hoặc Apache-2.0: một bên gõ thành chữ, một bên đọc thành tiếng, một bên giữ lõi hệ điều hành, một bên là ngôn ngữ lập trình và shell của nó.</p>
       </div>
       <div class="product-grid">
         <article class="product-card current">
@@ -348,6 +348,32 @@ curl -s https://key.vifast.org/api/type \
           <div class="product-actions">
             <a class="primary-btn" href="https://os.vifast.org/" rel="noopener noreferrer" target="_blank">Website <span aria-hidden="true">↗</span></a>
             <a class="text-btn" href="https://github.com/vifast-oss/ViFastOs" target="_blank" rel="noopener noreferrer">Mã nguồn GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="product-card">
+          <span class="p-tag">Cùng hệ sinh thái · Ngôn ngữ lập trình</span>
+          <h3>ViScript</h3>
+          <p>Ngôn ngữ lập trình dễ học cho người Việt: cú pháp gọn như Python, kiểm tra kiểu như Rust.</p>
+          <ul class="product-list">
+            <li>Tên biến và thông báo lỗi bằng tiếng Việt</li>
+            <li>Không con trỏ, không unsafe, không kế thừa lớp</li>
+            <li>Tệp .vis, lệnh vis — đang mở rộng thư viện chuẩn</li>
+          </ul>
+          <div class="product-actions">
+            <a class="primary-btn" href="https://github.com/vifast-oss/ViScript" target="_blank" rel="noopener noreferrer">Mã nguồn GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="product-card">
+          <span class="p-tag">Cùng hệ sinh thái · Shell</span>
+          <h3>ViShell</h3>
+          <p>Shell viết bằng chính ViScript: mỗi lệnh một task có heap riêng.</p>
+          <ul class="product-list">
+            <li>Prompt là một hàm trong tệp cấu hình</li>
+            <li>Kịch bản .vish, lệnh vish</li>
+            <li>Đang phát triển — nằm trong repo ViScript</li>
+          </ul>
+          <div class="product-actions">
+            <a class="primary-btn" href="https://github.com/vifast-oss/ViScript" target="_blank" rel="noopener noreferrer">Mã nguồn GitHub <span aria-hidden="true">↗</span></a>
           </div>
         </article>
       </div>
