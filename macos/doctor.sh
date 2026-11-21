@@ -39,4 +39,4 @@ echo
 echo "Nếu chưa gõ được: đăng xuất/đăng nhập, kiểm tra Input Sources, xem Console/log:"
 echo "  log stream --predicate 'process == \"ViFastKeyIM\"' --level debug"
 echo "Self-test headless:"
-(cd "$ROOT/rust" && cargo build --release -p vfk-ffi >/dev/null) && swiftc -O -import-objc-header "$ROOT/macos/Sources/Bridging.h" -framework Foundation "$ROOT/rust/target/release/libvifastkey.a" "$ROOT/macos/Tests/main.swift" "$ROOT/macos/Sources/VfkBridge.swift" "$ROOT/macos/Sources/ActionApplier.swift" "$ROOT/macos/Sources/KeyMapper.swift" -o /private/tmp/vifastkey-selftest && /private/tmp/vifastkey-selftest
+(cd "$ROOT/rust" && cargo build --release -p vfk-ffi >/dev/null) && swiftc -O -import-objc-header "$ROOT/macos/Sources/Bridging.h" -framework Foundation "$ROOT/rust/target/release/libvifastkey.a" "$ROOT/macos/Tests/main.swift" "$ROOT/macos/Sources/VfkBridge.swift" "$ROOT/macos/Sources/ActionApplier.swift" "$ROOT/macos/Sources/KeyMapper.swift" "$ROOT/macos/Sources/OutputModePolicy.swift" -o /private/tmp/vifastkey-selftest && /private/tmp/vifastkey-selftest

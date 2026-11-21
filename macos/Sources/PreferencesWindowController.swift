@@ -26,7 +26,7 @@ final class PreferencesWindowController: NSWindowController {
         "spell_check", "w_as_u", "bracket_keys", "quick_telex", "allow_coda_k",
         "macro_enabled", "macro_digits", "macro_undo",
         "macro_in_off_mode", "auto_capitalize", "smart_caps", "edit_previous_word",
-        "default_vietnamese", "restore_after_space",
+        "default_vietnamese", "restore_after_space", "preedit_when_no_surrounding",
     ]
 
     init() {
@@ -85,7 +85,7 @@ final class PreferencesWindowController: NSWindowController {
         unicodePopup.addItems(withTitles: ["NFC (dựng sẵn)", "NFD (tổ hợp)"])
         stack.addArrangedSubview(unicodeRow)
         let outputRow = row("Chữ đang gõ", outputPopup)
-        outputPopup.addItems(withTitles: ["Không gạch chân (Replace)", "Gạch chân (Preedit)"])
+        outputPopup.addItems(withTitles: ["Commit thẳng (Replace)", "Hiện chữ đang gõ (Preedit)"])
         stack.addArrangedSubview(outputRow)
 
         for key in Self.boolKeys {
@@ -175,6 +175,8 @@ final class PreferencesWindowController: NSWindowController {
         case "edit_previous_word": return "Sửa từ vừa gõ"
         case "default_vietnamese": return "Mặc định tiếng Việt"
         case "restore_after_space": return "Backspace sau dấu cách nạp lại từ trước"
+        case "preedit_when_no_surrounding":
+            return "Tự chuyển Preedit khi app không xác minh được vùng xoá"
         default: return key
         }
     }

@@ -27,12 +27,12 @@ if ! codesign --verify --deep --strict "$DEST" >/dev/null 2>&1; then
 fi
 
 echo "Đã cài: $DEST"
-# Chỉ đăng ký một lần. Không gọi --enable-input-source: trên macOS mới, bật
-# input method bên thứ ba phải do người dùng làm trong System Settings (hộp
-# thoại Allow). Gọi enable 3 lần như trước đây làm hộp thoại hiện lặp lại.
-"$DEST/Contents/MacOS/ViFastKeyIM" --register-input-source >/dev/null 2>&1 || true
-# Mở app sau khi đăng ký để lần chạy đầu không tự đăng ký lại.
+# Thứ tự quan trọng: mở app TRƯỚC rồi mới đăng ký input source. `open` khiến
+# LaunchServices quét lại bundle vừa copy và xoá đăng ký TIS cũ; đăng ký trước
+# `open` thì input source biến mất và phím đi thẳng vào app ("gõ không ra dấu").
 open "$DEST" 2>/dev/null || true
+sleep 2
+"$DEST/Contents/MacOS/ViFastKeyIM" --repair-input-source >/dev/null 2>&1 || true
 echo
 echo "Bước tiếp theo:"
 echo "  1. Đăng xuất/đăng nhập một lần để macOS làm mới danh sách input source"

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import InputMethodKit
 
@@ -14,6 +15,10 @@ final class ImkTextClient: EngineTextClient {
         // Protocol khai báo `Any`, nhưng một số client (Notes, NSTextView rich text)
         // chỉ nhận NSAttributedString; truyền String làm buffer preedit không hiện
         // và các phím biến đổi bị nuốt. Squirrel cũng truyền attributed string.
+        //
+        // Không gắn attribute gạch chân: cả AppKit lẫn Chrome đều tự vẽ gạch
+        // chân cho marked text và bỏ qua `NSUnderlineColor`, nên attribute chỉ
+        // gây nhiễu. Gạch chân nhìn thấy được là do client vẽ, không tắt được.
         c.setMarkedText(NSAttributedString(string: text),
                         selectionRange: selectedRange,
                         replacementRange: replacementRange)

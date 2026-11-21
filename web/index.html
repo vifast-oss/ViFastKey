@@ -445,13 +445,13 @@ curl -s https://key.vifast.org/api/type \
           <div class="eyebrow">Tải về · v0.1.3</div>
           <h2>Chọn nền tảng.<br>Cài trong vài phút.</h2>
         </div>
-        <p>Bản phát hành 0.1.3 — <b>bản vá Windows</b>: sửa lỗi từ đầu tiên bị hỏng khi gõ tiếp sau khi click sang ô/tab khác hoặc Enter mở trang mới. Windows hook-only, macOS IMK, Linux IBus/Fcitx5, Android, iOS Simulator, Chrome/Edge và <strong>UEFI x86_64 demo</strong>; các gói nền tảng khác giữ nguyên như 0.1.2.</p>
+        <p>Bản phát hành 0.1.3 — <b>bản vá Windows</b>: sửa lỗi từ đầu tiên bị hỏng khi gõ tiếp sau khi click sang ô/tab khác hoặc Enter mở trang mới. Windows hook-only, macOS IMK, Linux IBus/Fcitx5, Android, iOS Simulator, Chrome/Edge và <strong>UEFI x86_64 demo</strong>. <b>Cập nhật 21/11:</b> gói macOS sửa lỗi Google Docs gõ ra chữ không dấu; các gói còn lại giữ nguyên.</p>
       </div>
 
       <div class="release-bar">
         <strong>v0.1.3</strong>
         <span class="dot" aria-hidden="true"></span>
-        <span>14/11/2026 · Bản vá Windows (hotfix)</span>
+        <span>14/11/2026 · cập nhật macOS 21/11</span>
         <a href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Hướng dẫn cài đặt ↗</a>
         <a href="/downloads/0.1.3/sha256sums.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS ↗</a>
         <a href="/INSTALL.md" target="_blank" rel="noopener noreferrer">Hướng dẫn đầy đủ ↗</a>
@@ -566,6 +566,8 @@ curl -s https://key.vifast.org/api/type \
             <p>Phải thấy <code>enabled=true</code>. Nếu có crash report của <code>ViFastKeyIM</code> trong <code>~/Library/Logs/DiagnosticReports</code>, gửi kèm khi báo lỗi.</p>
             <p><b>“App is damaged” hoặc không mở:</b> chạy lệnh <code>xattr</code> ở trên; hoặc System Settings → Privacy &amp; Security → Open Anyway.</p>
             <p><b>Không gõ được trong app:</b> kiểm tra input source đang chọn ViFastKey; thử app khác (TextEdit) để loại trừ app đang chặn IMK.</p>
+            <p><b>Cài bản mới xong mà gõ vẫn ra chữ không dấu:</b> bản mới có chữ ký (CDHash) mới nên macOS tắt input source cũ — phím đi thẳng vào app, trông như bộ gõ hỏng. Chạy lại <code>install.sh</code> trong ZIP (bản từ 21/11 tự bật lại input source và in trạng thái), hoặc chạy <code>--repair-input-source</code> rồi chuyển input source sang ViFastKey. Nếu menu cờ bàn phím chưa có ViFastKey thì đăng xuất/đăng nhập một lần.</p>
+            <p><b>Google Docs gõ ra chữ không dấu:</b> Docs trả vùng chọn hợp lệ nhưng cửa sổ text quanh con trỏ chỉ <b>1 ký tự</b>, nên chế độ Replace không xác minh được vùng cần xoá và nhả phím thô. Gói macOS từ 21/11 phát hiện client “không giữ nổi cả từ” rồi chuyển riêng phiên đó sang Preedit — Docs ra đúng dấu, còn Google Sheets và ô nhập thường vẫn commit thẳng (không gạch chân). Lưu ý: trong Docs, gạch chân lúc đang gõ <b>do chính Docs vẽ</b> nên không tắt được; chốt từ là mất. Cài lại gói mới rồi đăng xuất/đăng nhập.</p>
             <p><b>Gỡ:</b> xoá app trong <code>~/Library/Input Methods</code>, xoá input source và logout/login.</p>
           </div>
         </details>

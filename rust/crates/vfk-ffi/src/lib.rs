@@ -121,6 +121,9 @@ pub struct VfkPlan {
     pub wait_ms: u32,
     pub pass_key: bool,
     pub text: *const c_char,
+    /// Lý do planner chọn plan này (`replace-verified`, `replace-no-surrounding`,
+    /// `replace-surrounding-mismatch`, ...). Chỉ để chẩn đoán; NULL nếu không có.
+    pub reason: *const c_char,
 }
 
 #[repr(C)]
@@ -152,6 +155,8 @@ pub struct VfkSession {
     display_buf: CString,
     /// Giữ text của VfkPlan gần nhất.
     plan_buf: CString,
+    /// Giữ `reason` của VfkPlan gần nhất.
+    reason_buf: CString,
     /// Giữ chuỗi trả về bởi các hàm *_json.
     json_buf: CString,
     /// Giữ chuỗi trả về bởi các hàm charset (tách khỏi config JSON).
@@ -279,6 +284,7 @@ pub unsafe extern "C" fn vfk_session_new(config_json: *const c_char, mode: u32) 
             text_buf: CString::default(),
             display_buf: CString::default(),
             plan_buf: CString::default(),
+            reason_buf: CString::default(),
             json_buf: CString::default(),
             charset_buf: CString::default(),
             bytes_buf: Vec::new(),
@@ -566,10 +572,15 @@ unsafe fn plan_action_inner(
             wait_ms: plan.wait_ms,
             pass_key: plan.pass_key,
             text: ptr::null(),
+            reason: ptr::null(),
         };
         if !plan.text.is_empty() {
             s.plan_buf = CString::new(plan.text.replace('\0', "")).unwrap_or_default();
             result.text = s.plan_buf.as_ptr();
+        }
+        if !plan.reason.is_empty() {
+            s.reason_buf = CString::new(plan.reason.replace('\0', "")).unwrap_or_default();
+            result.reason = s.reason_buf.as_ptr();
         }
         *out = result;
         true
@@ -1009,6 +1020,7 @@ mod tests {
                 wait_ms: 0,
                 pass_key: false,
                 text: ptr::null(),
+                reason: ptr::null(),
             };
             assert!(vfk_plan_action(
                 h,
@@ -1081,6 +1093,7 @@ mod tests {
                 wait_ms: 0,
                 pass_key: false,
                 text: ptr::null(),
+                reason: ptr::null(),
             };
 
             assert!(vfk_plan_action_with_fallback(

@@ -39,9 +39,12 @@ struct VfkEnginePlan {
     var waitMs: Int
     var passKey: Bool
     var text: String
+    /// Lý do planner chọn plan này (chẩn đoán, không phải nội dung người dùng).
+    var reason: String
 
     static let pass = VfkEnginePlan(kind: .pass, deleteUTF16: 0, deleteChars: 0,
-                                    cursorUTF16: 0, waitMs: 0, passKey: false, text: "")
+                                    cursorUTF16: 0, waitMs: 0, passKey: false, text: "",
+                                    reason: "")
 }
 
 final class VfkEngine {
@@ -139,7 +142,8 @@ final class VfkEngine {
             cursorUTF16: Int(out.cursor_utf16),
             waitMs: Int(out.wait_ms),
             passKey: out.pass_key,
-            text: out.text.map { String(cString: $0) } ?? ""
+            text: out.text.map { String(cString: $0) } ?? "",
+            reason: out.reason.map { String(cString: $0) } ?? ""
         )
     }
 

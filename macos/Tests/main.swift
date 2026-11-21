@@ -125,6 +125,72 @@ do {
     check("preedit-mode-text", client.text, "việt")
 }
 
+// Google Docs: client không có text input state (`selectedRange` = NSNotFound).
+// REPLACE không xác minh được surrounding nên planner fail-safe và phím đi
+// thẳng — chữ ra không dấu ("vieejt"). Google Sheets vẫn đúng vì ô nhập là
+// textarea thật. Policy phải chọn PREEDIT cho client opaque.
+do {
+    // 1) Tái hiện lỗi trên client opaque ở chế độ REPLACE.
+    let engine = VfkEngine(configJSON: nil, mode: 1)
+    let client = FakeTextClient()
+    let applier = ActionApplier()
+    for ch in "vieejt" {
+        let before = engine.displayText
+        let action = engine.processKey(String(ch))
+        let plan = engine.planAction(action, fieldKind: 0, beforeDisplay: before,
+                                     surroundingText: nil, cursorUTF16: 0, anchorUTF16: 0,
+                                     replaceFallback: 0)
+        if plan.kind == .failSafe {
+            engine.reset()
+            client.insertText(String(ch), replacementRange: NSRange(location: NSNotFound, length: 0))
+            continue
+        }
+        let result = applier.apply(plan, to: client)
+        // PassThrough: app thật tự chèn ký tự gốc.
+        if !result.handled || result.forwardKey {
+            client.insertText(String(ch), replacementRange: NSRange(location: NSNotFound, length: 0))
+        }
+    }
+    check("docs-replace-opaque", client.text, "vieejt")
+
+    // 2) Policy: opaque → PREEDIT; có surrounding → theo profile/global.
+    check("policy-opaque",
+          String(OutputModePolicy.mode(profile: 0, global: 1, surroundingAvailable: false)), "0")
+    check("policy-opaque-beats-profile",
+          String(OutputModePolicy.mode(profile: 2, global: 1, surroundingAvailable: false)), "0")
+    check("policy-opaque-fallback-off",
+          String(OutputModePolicy.mode(profile: 0, global: 1, surroundingAvailable: false,
+                                      preeditFallback: false)), "1")
+    check("policy-sheets",
+          String(OutputModePolicy.mode(profile: 0, global: 1, surroundingAvailable: true)), "1")
+    check("policy-profile-preedit",
+          String(OutputModePolicy.mode(profile: 1, global: 1, surroundingAvailable: true)), "0")
+    check("policy-profile-replace",
+          String(OutputModePolicy.mode(profile: 2, global: 0, surroundingAvailable: true)), "1")
+
+    // 2b) Client không giữ nổi cả từ (Google Docs: cửa sổ surrounding 1 ký tự).
+    check("window-small-docs",
+          String(OutputModePolicy.windowTooSmall(beforeDisplay: "vi", appBefore: "v")), "true")
+    check("window-small-docs-long",
+          String(OutputModePolicy.windowTooSmall(beforeDisplay: "vieejt", appBefore: "v")), "true")
+    check("window-ok-normal",
+          String(OutputModePolicy.windowTooSmall(beforeDisplay: "vi", appBefore: "xin chào vi")),
+          "false")
+    check("window-ok-empty-word",
+          String(OutputModePolicy.windowTooSmall(beforeDisplay: "", appBefore: "")), "false")
+    check("window-ok-equal",
+          String(OutputModePolicy.windowTooSmall(beforeDisplay: "vi", appBefore: "vi")), "false")
+
+
+    // 3) Với PREEDIT, cùng chuỗi phím ra đúng tiếng Việt.
+    let mode = OutputModePolicy.mode(profile: 0, global: 1, surroundingAvailable: false)
+    let preeditEngine = VfkEngine(configJSON: nil, mode: mode)
+    let preeditClient = FakeTextClient()
+    type(preeditEngine, "vieejt", preeditClient)
+    finalize(preeditEngine, preeditClient)
+    check("docs-preedit-text", preeditClient.text, "việt")
+}
+
 // Soft reset: surrounding text còn stale sau khi app xoá dấu cách.
 do {
     let engine = VfkEngine(configJSON: nil, mode: 1)

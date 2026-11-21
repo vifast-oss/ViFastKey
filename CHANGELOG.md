@@ -2,6 +2,65 @@
 
 ## Chưa phát hành
 
+### macOS
+
+- **Google Docs gõ ra chữ không dấu**: chế độ Replace cần text quanh con trỏ để
+  xác minh vùng xoá; Docs trả `selectedRange` hợp lệ nhưng cửa sổ surrounding
+  chỉ **1 ký tự**, nên planner luôn mismatch và nhả phím gốc (`vieejt` thay vì
+  `việt`). Google Sheets không bị vì ô nhập là `<textarea>` thật. Adapter nay
+  phát hiện client “không giữ nổi cả từ” rồi chuyển riêng phiên đó sang
+  **Preedit**, giữ Replace cho ô nhập thường. Cùng bundle id Chrome nên không thể
+  chỉ dùng `app_profiles`; policy tách thành `OutputModePolicy` để test headless.
+  Thêm log `output mode=… surrounding=…` (không chứa nội dung từ) để chẩn đoán.
+  Có test hồi quy trong `macos/Tests/main.swift`. **Hạn chế đã biết**: tín hiệu
+  chỉ xuất hiện từ phím thứ 3–4, nên **từ đầu tiên** trong một phiên Docs mới có
+  thể ra thô; adapter nhớ app đó theo bundle id nên các từ sau và các lần quay
+  lại đều đúng.
+- **Tự chuyển Preedit khi app không xác minh được vùng xoá**: khoá config
+  `preedit_when_no_surrounding` (mặc định `true`) + mục menu cùng tên, nay hiện
+  luôn trong cửa sổ **Cấu hình…**. Tắt thì các app đó dùng Replace như cũ — hết
+  gạch chân nhưng Google Docs quay lại lỗi mất dấu.
+- **Google Docs vẫn ra chữ không dấu (sửa lại lần 2)**: chẩn đoán cũ sai — Docs
+  **không** trả `selectedRange` = `NSNotFound`; nó trả range hợp lệ nhưng cửa sổ
+  surrounding chỉ **1 ký tự**, nên `check_replace` luôn mismatch và Replace
+  fail-safe. Vì vậy bản sửa "chuyển Preedit khi không có surrounding" không bao
+  giờ kích hoạt cho Docs. Adapter nay phát hiện client **không giữ nổi cả từ**
+  (`appBefore` ngắn hơn `beforeDisplay`), bỏ state engine và để phím hiện tại mở
+  từ mới bằng composition — chữ đã gõ vẫn nằm đúng trong tài liệu nên kết quả
+  đúng (`vieejt nam` → `việt nam`). Ô nhập thường và Google Sheets vẫn Replace
+  nên không có gạch chân. Lưu ý: gạch chân composition trong Docs **do Docs tự
+  vẽ** (màu đen), Chrome cũng tự vẽ màu xanh cho contenteditable — không
+  attribute nào tắt được, nên Preedit luôn có gạch chân; đó là lý do chỉ bật
+  Preedit cho client thật sự cần.
+- **Bỏ khoá `preedit_underline`**: gạch chân của Preedit là do client tự vẽ
+  (Docs màu đen, Chrome màu xanh, AppKit tự vẽ) và bỏ qua `NSUnderlineColor`,
+  nên khoá này không có tác dụng. Adapter không gắn attribute gạch chân nữa.
+- **Đổi tên cho đúng bản chất**: menu thành “Tự chuyển Preedit khi app không xác
+  minh được vùng xoá” (Docs *có* surrounding, chỉ là cửa sổ 1 ký tự nên không
+  xác minh được), và toggle này nay hiện luôn trong cửa sổ **Cấu hình…** thay vì
+  chỉ nằm trong menu. Nhãn “Chữ đang gõ” đổi thành “Commit thẳng (Replace)” /
+  “Hiện chữ đang gõ (Preedit)”.
+- **Cài bản mới xong mà gõ vẫn ra chữ không dấu**: `install.sh` cũ đăng ký input
+  source **trước** rồi mới `open` app. `open` khiến LaunchServices quét lại
+  bundle vừa copy và **xoá đăng ký TIS** vừa tạo, nên sau khi cài xong input
+  source biến mất khỏi menu bàn phím và mọi phím đi thẳng vào app — đúng triệu
+  chứng "gõ không ra dấu" dù app đã cài đúng. Installer nay `open` trước, đợi
+  2 s, rồi `--repair-input-source` (đăng ký + bật lại, chỉ enable khi đang tắt)
+  và in `--status` để người dùng thấy `enabled=true selected=true`. Kèm gợi ý
+  kiểm tra input source đang là ViFastKey chứ không phải ABC.
+- **Chẩn đoán `reason`**: `VfkPlan` (C ABI) trả thêm `reason` — lý do planner
+  chọn plan (`replace-verified`, `replace-no-surrounding`,
+  `replace-surrounding-mismatch`, …). Adapter macOS log mức `debug` thêm
+  `plan`/`reason`/`beforeLen`/`appLen`/`appHasDisplay` (không ghi nội dung người
+  dùng) và mức `notice` cho fail-safe, đủ để phân biệt “app không có surrounding”
+  với “surrounding cũ” mà không cần đọc chữ đã gõ.
+- **Gạch chân của Preedit là do client vẽ, không tắt được**: đã thử truyền
+  `NSUnderlineStyle` + `NSUnderlineColor = clear` trong `setMarkedText`, nhưng
+  Chrome và AppKit đều tự vẽ gạch chân cho marked text và bỏ qua màu (Docs vẽ
+  đen, Chrome vẽ xanh). Adapter nay không gắn attribute gạch chân nào; muốn
+  không gạch chân thì phải dùng Replace, nên Preedit chỉ bật cho client thật sự
+  cần.
+
 ### Linux
 
 - **Cài trên Arch Linux/Manjaro không cần đọc source**: `install.sh` nay nhận
@@ -27,6 +86,9 @@
 Bản vá tập trung vào **Windows** (lỗi gõ tiếp sau khi đổi chỗ) và bộ cài Linux một
 lệnh. Các gói nền tảng khác (macOS, Android, iOS, Chrome/Edge, CLI) **giữ nguyên
 binary của 0.1.2** — dùng chung một thư mục `/downloads/0.1.3/` cho tiện tải.
+
+> **Cập nhật 21/11/2026:** gói macOS trong `/downloads/0.1.3/` được thay bằng bản
+> sửa lỗi Google Docs (xem *Chưa phát hành → macOS*); các gói khác không đổi.
 
 ### Windows
 

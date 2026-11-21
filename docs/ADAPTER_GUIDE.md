@@ -196,6 +196,12 @@ Thứ tự ưu tiên đề xuất (từ cao xuống thấp):
 - `handleEvent` đã map Backspace/Enter/Tab/Esc/arrows; Escape trả raw và không forward.
 - App id lấy từ `NSWorkspace.frontmostApplication`; `normalize_app_id` xử lý bundle id
   (`com.google.Chrome` → `chrome`) và alias (`vscode` → `code`).
+- **Client không có surrounding text thì dùng Preedit**: Google Docs (canvas + hidden
+  editable) trả `selectedRange` = `NSNotFound`, nên `Replace` không xác minh được và
+  planner fail-safe → phím đi thẳng, chữ ra không dấu. Adapter thăm dò
+  `selectedRange` ở `activateServer` và ở mỗi ranh giới từ, rồi chọn mode bằng
+  `OutputModePolicy` (opaque → Preedit, kể cả khi app profile đòi Replace). Cùng
+  bundle id Chrome nhưng Docs và Sheets khác nhau, nên không thể chỉ dùng app profile.
 - Config atomic + backup; menu đổi Telex/VNI, toggle, reload.
 - Bản phát hành cần Developer ID + notarize + universal2; ad-hoc chỉ để test local.
 - Nếu app không hỗ trợ IMK: fallback CGEventTap (chưa triển khai), cần Input Monitoring/

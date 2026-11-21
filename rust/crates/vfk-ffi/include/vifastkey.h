@@ -49,6 +49,8 @@ typedef struct VfkPlan {
     uint32_t wait_ms;
     bool pass_key;
     const char *text; /* thuộc session, hợp lệ tới lần gọi kế tiếp */
+    /* Lý do planner chọn plan (chẩn đoán), thuộc session; NULL nếu không có. */
+    const char *reason;
 } VfkPlan;
 
 #define VFK_FIELD_TEXT 0u

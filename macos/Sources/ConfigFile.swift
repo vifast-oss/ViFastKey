@@ -24,6 +24,13 @@ struct ConfigFile {
         return value == "preedit" ? "preedit" : defaultOutputMode
     }
 
+    /// Client không cung cấp surrounding text (Google Docs, một số editor canvas)
+    /// thì mặc định chuyển sang Preedit để không mất dấu. Tắt để luôn dùng
+    /// Replace — chữ có thể ra thô nếu app không xác minh được vùng xoá.
+    static var preeditWhenNoSurrounding: Bool {
+        (loadDictionary()["preedit_when_no_surrounding"] as? Bool) ?? true
+    }
+
     static func modificationDate() -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: path.path))?[.modificationDate] as? Date
     }

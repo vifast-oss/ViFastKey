@@ -50,7 +50,8 @@ fi
 echo "==> Self-test adapter (headless)"
 swiftc -O -import-objc-header "$HERE/Sources/Bridging.h" -framework Foundation \
   "$ROOT/rust/target/release/libvifastkey.a" \
-  "$HERE/Tests/main.swift" "$HERE/Sources/VfkBridge.swift" "$HERE/Sources/ActionApplier.swift" "$HERE/Sources/KeyMapper.swift" \
+  "$HERE/Tests/main.swift" "$HERE/Sources/VfkBridge.swift" "$HERE/Sources/ActionApplier.swift" \
+  "$HERE/Sources/KeyMapper.swift" "$HERE/Sources/OutputModePolicy.swift" \
   -o "$HERE/build/vifastkey-selftest"
 "$HERE/build/vifastkey-selftest"
 

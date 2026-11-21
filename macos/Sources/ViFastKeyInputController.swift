@@ -1,8 +1,12 @@
 import Cocoa
 import InputMethodKit
 import Carbon
+import os
 
 private let MAX_RAW = 24
+
+/// Log chẩn đoán: chỉ loại action/mode/app, không ghi nội dung từ.
+private let adapterLog = Logger(subsystem: ConfigFile.bundleID, category: "adapter")
 
 /// IMK input controller thật: nhận NSEvent, gọi engine Rust, áp Action lên text client.
 @objc(ViFastKeyInputController)
@@ -15,6 +19,19 @@ final class ViFastKeyInputController: IMKInputController {
     private var lastConfigMtime: Date?
     /// Mặc định toàn cục: 0 = PREEDIT, 1 = REPLACE (không gạch chân).
     private var globalOutputMode: UInt32 = 1
+    /// Client hiện tại có cung cấp surrounding text không. Google Docs trả
+    /// `selectedRange` = `NSNotFound`, nên `Replace` không xác minh được và
+    /// planner fail-safe (phím đi thẳng → chữ không dấu). Xem `OutputModePolicy`.
+    private var surroundingAvailable = true
+    /// Có tự chuyển Preedit khi client không có surrounding không (config
+    /// `preedit_when_no_surrounding`, mặc định bật).
+    private var preeditFallback = true
+    /// Client không giữ nổi cả từ đang soạn trong surrounding text. Google Docs
+    /// trả `selectedRange` hợp lệ nhưng cửa sổ chỉ 1 ký tự, nên `check_replace`
+    /// luôn mismatch và Replace fail-safe (chữ ra thô). Nhớ theo bundle id để
+    /// các lần quay lại app đó (và các từ sau) dùng Preedit ngay từ phím đầu.
+    private var clientWindowTooSmall = false
+    private var smallWindowApps: Set<String> = []
 
     override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
         super.init(server: server, delegate: delegate, client: inputClient)
@@ -22,6 +39,7 @@ final class ViFastKeyInputController: IMKInputController {
         currentClient = inputClient as AnyObject?
         currentAppID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         globalOutputMode = Self.modeValue(ConfigFile.outputMode)
+        preeditFallback = ConfigFile.preeditWhenNoSurrounding
         engine = VfkEngine(configJSON: ConfigFile.load(), mode: globalOutputMode)
         if let app = currentAppID {
             _ = engine?.focusChanged(appID: app)
@@ -70,6 +88,8 @@ final class ViFastKeyInputController: IMKInputController {
         _ = engine?.focusChanged(appID: currentAppID)
         // Preedit cũ không được tồn tại khi vừa chuyển context.
         _ = engine?.cursorMoved()
+        surroundingAvailable = clientProvidesSurrounding(sender)
+        clientWindowTooSmall = currentAppID.map { smallWindowApps.contains($0) } ?? false
         applyOutputMode(for: sender)
     }
 
@@ -77,6 +97,9 @@ final class ViFastKeyInputController: IMKInputController {
         commitComposition(sender)
         super.deactivateServer(sender)
         currentClient = nil
+        // Client kế tiếp được thăm dò lại ở `activateServer`/`handle`.
+        surroundingAvailable = true
+        clientWindowTooSmall = false
     }
 
     override func commitComposition(_ sender: Any!) {
@@ -120,12 +143,43 @@ final class ViFastKeyInputController: IMKInputController {
             return true
         }
 
-        let beforeDisplay = engine.displayText
+        var beforeDisplay = engine.displayText
         var snapshot: (text: String, cursorUTF16: UInt32, anchorUTF16: UInt32)?
+        var beforeCursorText: String?
         if let client = clientObject(sender) {
             let textClient = ImkTextClient(client)
             snapshot = textClient.surroundingSnapshot(maxLength: MAX_RAW + 1)
-            engine.setSurroundingText(textClient.beforeCursor(MAX_RAW + 1))
+            beforeCursorText = textClient.beforeCursor(MAX_RAW + 1)
+            engine.setSurroundingText(beforeCursorText)
+        }
+
+        // Client không giữ nổi cả từ trong surrounding text (Google Docs: cửa
+        // sổ 1 ký tự) thì Replace không thể xác minh vùng xoá và sẽ fail-safe.
+        // Chuyển ngay sang Preedit: app đã tự chèn các ký tự trước đó vào tài
+        // liệu, nên chỉ cần bỏ state của engine và để phím hiện tại mở từ mới —
+        // phần còn lại của từ sẽ đi bằng composition, ra đúng dấu.
+        if let appBefore = beforeCursorText,
+           OutputModePolicy.windowTooSmall(beforeDisplay: beforeDisplay, appBefore: appBefore) {
+            clientWindowTooSmall = true
+            if let app = currentAppID { smallWindowApps.insert(app) }
+            if surroundingAvailable {
+                // App đã tự chèn các ký tự trước đó vào tài liệu, nên chỉ cần bỏ
+                // state engine và để phím hiện tại mở từ mới bằng composition.
+                engine.reset()
+                beforeDisplay = ""
+                surroundingAvailable = false
+                applyOutputMode(for: sender)
+            }
+        }
+
+        // Client đổi khả năng surrounding (Google Docs ↔ ô nhập thường, cùng
+        // bundle id Chrome): chọn lại chế độ ở ranh giới từ.
+        if beforeDisplay.isEmpty {
+            let available = snapshot != nil && !clientWindowTooSmall
+            if available != surroundingAvailable {
+                surroundingAvailable = available
+                applyOutputMode(for: sender)
+            }
         }
 
         let keyName = KeyMapper.name(for: event.keyCode)
@@ -161,7 +215,29 @@ final class ViFastKeyInputController: IMKInputController {
             anchorUTF16: snapshot?.anchorUTF16 ?? 0,
             replaceFallback: snapshot != nil ? 1 : 0
         )
+        // Chẩn đoán mức debug, không ghi nội dung người dùng: chỉ độ dài và
+        // quan hệ giữa display của engine với text app trả về. Bật bằng
+        // `log stream --level debug`.
+        let appBefore = beforeCursorText ?? ""
+        adapterLog.debug("""
+            plan=\(plan.kind.rawValue, privacy: .public) \
+            reason=\(plan.reason, privacy: .public) \
+            app=\(self.currentAppID ?? "-", privacy: .public) \
+            mode=\(self.surroundingAvailable ? "replace" : "preedit", privacy: .public) \
+            snap=\(snapshot != nil, privacy: .public) \
+            beforeLen=\(beforeDisplay.utf16.count, privacy: .public) \
+            appLen=\(appBefore.utf16.count, privacy: .public) \
+            appHasDisplay=\(appBefore.hasSuffix(beforeDisplay), privacy: .public)
+            """)
         if plan.kind == .failSafe {
+            // Chẩn đoán: client không cho xác minh vùng xoá. Nếu lặp lại, adapter
+            // đã chuyển phiên sang Preedit ở ranh giới từ kế tiếp.
+            adapterLog.notice("""
+                fail-safe app=\(self.currentAppID ?? "-", privacy: .public) \
+                reason=\(plan.reason, privacy: .public) \
+                surrounding=\(snapshot != nil, privacy: .public) \
+                action=\(action.kind.rawValue, privacy: .public)
+                """)
             engine.reset()
             textClient.setMarkedText("", selectedRange: NSRange(location: 0, length: 0),
                                      replacementRange: NSRange(location: NSNotFound, length: 0))
@@ -176,19 +252,31 @@ final class ViFastKeyInputController: IMKInputController {
     }
 
     /// App profile được ưu tiên; nếu app không có profile thì dùng mặc định
-    /// toàn cục (Replace = không gạch chân).
+    /// toàn cục (Replace = không gạch chân). Client không cung cấp surrounding
+    /// text thì luôn Preedit, kể cả khi profile đòi Replace.
     private func applyOutputMode(for sender: Any!) {
         guard let engine, let client = clientObject(sender) else { return }
-        let target: UInt32
-        switch engine.profileOutputMode {
-        case 1: target = 0                      // Preedit
-        case 2: target = 1                      // Replace
-        default: target = globalOutputMode
-        }
+        let target = OutputModePolicy.mode(profile: engine.profileOutputMode,
+                                           global: globalOutputMode,
+                                           surroundingAvailable: surroundingAvailable,
+                                           preeditFallback: preeditFallback)
         let action = engine.setOutputMode(target)
         if action.kind != VfkActionKind.pass {
             _ = applier.apply(action, to: ImkTextClient(client))
         }
+        adapterLog.notice("""
+            output mode=\(target, privacy: .public) \
+            app=\(self.currentAppID ?? "-", privacy: .public) \
+            surrounding=\(self.surroundingAvailable, privacy: .public)
+            """)
+    }
+
+    /// Client có text input state không. `surroundingSnapshot` trả nil đúng khi
+    /// `selectedRange` = `NSNotFound`, nên đây là cùng một tín hiệu — dùng được
+    /// mà không cần Accessibility hay window title (Docs và Sheets cùng bundle id).
+    private func clientProvidesSurrounding(_ sender: Any!) -> Bool {
+        guard let client = clientObject(sender) as? IMKTextInput else { return false }
+        return client.selectedRange().location != NSNotFound
     }
 
     private func clientObject(_ sender: Any!) -> AnyObject? {
@@ -230,6 +318,20 @@ final class ViFastKeyInputController: IMKInputController {
         }
         methodItem.submenu = submenu
         menu.addItem(methodItem)
+
+        // Client không xác minh được vùng xoá: hoặc không có surrounding text
+        // (editor canvas), hoặc có nhưng cửa sổ quá ngắn (Google Docs chỉ trả 1
+        // ký tự). Cả hai đều làm Replace fail-safe và nhả phím thô.
+        let fallback = NSMenuItem(
+            title: "Tự chuyển Preedit khi app không xác minh được vùng xoá",
+            action: #selector(togglePreeditFallback(_:)), keyEquivalent: "")
+        fallback.target = self
+        fallback.state = preeditFallback ? .on : .off
+        fallback.toolTip = "Bật: app không cung cấp đủ text quanh con trỏ để kiểm "
+            + "tra vùng xoá (Google Docs, editor canvas) sẽ dùng Preedit để không "
+            + "mất dấu — đổi lại có gạch chân lúc đang gõ. Tắt: luôn Replace, chữ "
+            + "có thể ra thô ở Google Docs."
+        menu.addItem(fallback)
 
         menu.addItem(.separator())
         let prefs = NSMenuItem(title: "Cấu hình…", action: #selector(showPreferences(_:)),
@@ -291,6 +393,14 @@ final class ViFastKeyInputController: IMKInputController {
             _ = applier.apply(action, to: ImkTextClient(client))
         }
         persistEngineConfig()
+    }
+
+    /// Bật/tắt tự chuyển Preedit cho client không có surrounding text.
+    @objc private func togglePreeditFallback(_ sender: Any?) {
+        preeditFallback.toggle()
+        ConfigFile.update { $0["preedit_when_no_surrounding"] = preeditFallback }
+        lastConfigMtime = ConfigFile.modificationDate()
+        applyOutputMode(for: currentClient)
     }
 
     @objc private func selectMethod(_ sender: NSMenuItem) {
@@ -357,6 +467,7 @@ final class ViFastKeyInputController: IMKInputController {
             _ = applier.apply(action, to: ImkTextClient(client))
         }
         globalOutputMode = Self.modeValue(ConfigFile.outputMode)
+        preeditFallback = ConfigFile.preeditWhenNoSurrounding
         engine = VfkEngine(configJSON: ConfigFile.load(), mode: globalOutputMode)
         _ = engine?.focusChanged(appID: currentAppID)
         applyOutputMode(for: currentClient)

@@ -128,6 +128,53 @@ ls -t ~/Library/Logs/DiagnosticReports/ViFastKeyIM* 2>/dev/null | head
 log show --last 30m --predicate 'process == "ViFastKeyIM"' --style compact
 ```
 
+### Google Docs gõ ra chữ không dấu (Sheets vẫn đúng)
+
+Google Docs vẽ tài liệu bằng canvas và giữ một editable ẩn, nên client IMK
+không cung cấp surrounding text thật (trên Chrome, `selectedRange` trả
+`NSNotFound`). Chế độ Replace cần surrounding để xác minh vùng cần xoá, nên
+planner fail-safe và nhả phím gốc — kết quả là `vieejt` thay vì `việt`. Google
+Sheets không bị vì ô nhập là `<textarea>` thật, có surrounding.
+
+Adapter không hard-code tên app: nó thăm dò khả năng của client
+(`selectedRange` ở `activateServer` và ở mỗi ranh giới từ) rồi chuyển riêng
+phiên đó sang **Preedit** (composition) — đường chuẩn của IMK, cũng là đường mọi
+IME CJK dùng trong trình duyệt. Không cần đổi cấu hình. Kiểm tra bằng log:
+
+```bash
+log show --last 5m --predicate 'process == "ViFastKeyIM"' --style compact \
+  | grep -E 'output mode|fail-safe'
+# output mode=0 app=com.google.Chrome surrounding=false   ← Docs, Preedit
+# output mode=1 app=com.google.Chrome surrounding=true    ← Sheets, Replace
+```
+
+Nếu log vẫn ghi `surrounding=true` khi gõ trong Docs thì client có trả range
+nhưng nội dung không phải tài liệu — gửi kèm dòng `fail-safe` để biết nhánh nào
+chạy. Ép `"output_mode": "preedit"` trong config là cách khoanh vùng nhanh:
+preedit đúng mà replace sai nghĩa là client không xác minh được surrounding.
+
+Muốn tắt hẳn Preedit (chấp nhận chữ thô ở app không xác minh được): bỏ tick
+**menu input method → “Tự chuyển Preedit khi app không xác minh được vùng xoá”**,
+hoặc đặt `"preedit_when_no_surrounding": false` trong config. Mặc định bật vì tắt
+sẽ làm Google Docs quay lại lỗi cũ.
+
+### Gạch chân của Preedit
+
+Preedit **luôn có gạch chân**, và adapter không tắt được: cả AppKit (TextEdit,
+Notes) lẫn Chrome đều tự vẽ gạch chân cho marked text và bỏ qua
+`NSUnderlineColor`. Google Docs vẽ màu đen, Chrome vẽ màu xanh cho
+contenteditable. Vì vậy adapter **không** gắn attribute gạch chân nào — nó chỉ
+gây nhiễu.
+
+Đây là lý do Preedit chỉ được bật cho client thật sự cần (không xác minh được
+vùng xoá). Ô nhập thường, Google Sheets và Notes dùng Replace nên **không** có
+gạch chân.
+
+**Hạn chế đã biết**: tín hiệu “client không giữ nổi cả từ” chỉ xuất hiện từ phím
+thứ 3–4 của từ đầu tiên, nên **từ đầu tiên** trong một phiên Google Docs mới có
+thể ra thô (`vieejt`). Adapter nhớ app đó theo bundle id, nên các từ sau và các
+lần quay lại Docs đều đúng.
+
 ### Một app không hiện chữ khi gõ
 
 - Kiểm tra input source đang chọn đúng ViFastKey trong app đó; bật
@@ -175,6 +222,11 @@ fallback. Bản phát hành vẫn phải ký Developer ID + notarize (`package.s
 - Preedit (gạch chân) là opt-in, dùng khi app xử lý replace range không ổn định.
   Terminal/iTerm, Electron (VS Code, Slack, Discord, Notion) và Firefox mặc định
   Preedit; có thể override từng app bằng `app_profiles`.
+- Client không cung cấp surrounding text (`selectedRange` = `NSNotFound`, ví dụ
+  Google Docs) tự chuyển sang Preedit cho phiên đó: Replace không xác minh được
+  vùng xoá nên planner fail-safe và nhả phím thô — chữ ra không dấu. Google
+  Sheets vẫn dùng Replace vì ô nhập là textarea thật. Cùng bundle id Chrome nên
+  việc chọn mode làm theo khả năng thật của client, không theo app profile.
 - Backspace qua từ gõ sai: xoá hết từ mới + dấu cách sẽ khôi phục từ trước để
   sửa tiếp (cả Replace và Preedit).
 - Preedit (khi bật) được IMK vẽ gạch chân; Enter/dấu cách/click/focus commit đúng.

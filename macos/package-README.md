@@ -38,6 +38,9 @@ xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/ViFastKey.app"
   chạy lại `./install.sh` một lần, rồi đăng xuất/đăng nhập.
 - Cấu hình: `~/Library/Application Support/ViFastKey/config.json`.
 - Phím tắt: `Alt+,` bật/tắt tiếng Việt trong app.
+- **Google Docs** tự chuyển sang Preedit (chữ đang gõ có gạch chân) vì Docs
+  không cung cấp surrounding text cho bộ gõ; Google Sheets và ô nhập thường vẫn
+  commit thẳng, không gạch chân.
 
 ## Gỡ
 
