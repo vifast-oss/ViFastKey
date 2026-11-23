@@ -170,12 +170,12 @@ gây nhiễu.
 vùng xoá). Ô nhập thường, Google Sheets và Notes dùng Replace nên **không** có
 gạch chân.
 
-**Hạn chế đã biết**: tín hiệu “client không giữ nổi cả từ” chỉ xuất hiện từ phím
-thứ 3 của từ đầu tiên, nên **2 ký tự đầu** của từ đầu tiên trong một phiên Docs
-**hoàn toàn mới** vẫn có thể ra thô. Adapter nhớ client/app bằng associated object
-+ gợi ý theo bundle id và không tự quay lại Replace giữa phiên, nên khi Docs tạo
-lại input context (click, đổi tab, autosave) phiên mới giữ Preedit; các từ sau và
-các lần quay lại đều đúng. Nếu vẫn mất dấu sau 7–8 dòng, gửi kèm:
+**Từ đầu tiên sau khi chuyển tab**: engine có thể “adopt previous word” từ 1–2
+ký tự surrounding của Docs, tưởng là từ trước rồi trả Replace — đúng ca
+`Tôi` → `Tooi`. Adapter nay gọi `cursorMoved()` (tắt adopt) và ép Preedit ở đầu
+mỗi từ khi client đã bị đánh dấu; với trình duyệt chưa rõ, từ đầu tiên đi Preedit
+tạm rồi hạ Replace khi surrounding đủ dài. Ô nhập thường có thể gạch chân từ đầu
+tiên, sau đó về Replace. Nếu vẫn mất dấu sau 7–8 dòng, gửi kèm:
 
 ```bash
 log show --last 10m --predicate 'process == "ViFastKeyIM"' --style compact   | grep -E 'output mode|fail-safe|plan=' | tail -80

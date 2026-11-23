@@ -44,6 +44,24 @@ final class ViFastKeyInputController: IMKInputController {
     /// selectedRange rất nhỏ, để không kéo Preedit sang ô nhập thường của Chrome.
     private static var smallWindowApps: Set<String> = []
 
+    /// Trình duyệt: cửa sổ soạn thảo web (Docs, contenteditable) thường không
+    /// xác minh được vùng xoá. Vì không đọc được tiêu đề tab từ tiến trình IME
+    /// (TCC chặn `kCGWindowName`), adapter cho **từ đầu tiên** đi Preedit rồi
+    /// mới hạ xuống Replace khi thấy surrounding đủ dài — nhờ vậy tab Docs
+    /// không còn 2 ký tự thô đầu, còn ô nhập thường chỉ gạch chân từ đầu.
+    private static let browserBundleIDs: Set<String> = [
+        "com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.canary",
+        "com.apple.Safari", "com.apple.SafariTechnologyPreview",
+        "org.mozilla.firefox", "com.microsoft.edgemac", "com.brave.Browser",
+        "company.thebrowser.Browser", "com.operasoftware.Opera", "com.vivaldi.Vivaldi",
+    ]
+    /// Đang Preedit tạm cho từ đầu tiên của một client trình duyệt chưa rõ
+    /// (Docs hay ô nhập thường). Hết từ, nếu surrounding đủ dài thì hạ Replace.
+    private var provisionalPreedit = false
+    /// Độ dài lớn nhất của từ đang gõ, dùng để phân biệt từ 1 ký tự với từ
+    /// thật khi quyết định có đánh dấu client là Docs hay không.
+    private var lastWordMaxLen = 0
+
     override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
         super.init(server: server, delegate: delegate, client: inputClient)
         ConfigFile.ensureExists()
@@ -105,7 +123,14 @@ final class ViFastKeyInputController: IMKInputController {
         let clientMarked = currentClient.map { Self.isClientMarkedUnreliable($0) } ?? false
         let appMarked = currentAppID.map { Self.smallWindowApps.contains($0) } ?? false
         let tinyRange = appMarked && clientLooksUnverifiable(sender)
-        clientWindowTooSmall = clientMarked || tinyRange
+        let browser = Self.browserBundleIDs.contains(currentAppID ?? "")
+        let before = currentClient.flatMap { ImkTextClient($0).beforeCursor(2) } ?? ""
+        // Client mới hoàn toàn (chưa bị đánh dấu) trong trình duyệt mà vùng
+        // trước con trỏ rỗng/1 ký tự: có thể là tab Docs vừa chuyển tới. Đi
+        // Preedit tạm cho từ đầu; hết từ sẽ tự hạ Replace nếu surrounding dài
+        // ra (ô nhập thường), còn Docs thì ở lại Preedit.
+        provisionalPreedit = browser && !clientMarked && !tinyRange && before.utf16.count <= 1
+        clientWindowTooSmall = clientMarked || tinyRange || provisionalPreedit
         surroundingAvailable = clientProvidesSurrounding(sender) && !clientWindowTooSmall
         applyOutputMode(for: sender)
     }
@@ -117,6 +142,8 @@ final class ViFastKeyInputController: IMKInputController {
         // Client kế tiếp được thăm dò lại ở `activateServer`/`handle`.
         surroundingAvailable = true
         clientWindowTooSmall = false
+        provisionalPreedit = false
+        lastWordMaxLen = 0
     }
 
     override func commitComposition(_ sender: Any!) {
@@ -161,6 +188,18 @@ final class ViFastKeyInputController: IMKInputController {
         }
 
         var beforeDisplay = engine.displayText
+        lastWordMaxLen = max(lastWordMaxLen, beforeDisplay.utf16.count)
+        // Bảo đảm engine thực sự ở Preedit trước phím đầu của từ. Có trường hợp
+        // cờ clientWindowTooSmall đã bật nhưng mode engine còn Replace (controller
+        // mới/activateServer không chạy), khiến phím đầu vẫn ra thô.
+        if beforeDisplay.isEmpty, clientWindowTooSmall {
+            // Docs chỉ trả 1–2 ký tự surrounding; nếu để engine "adopt previous
+            // word" nó sẽ nạp nhầm ký tự cuối của từ trước rồi trả Replace thay
+            // vì Preedit — đúng ca "Tôi" → "Tooi". cursorMoved tắt adopt và
+            // flush state cũ trước phím đầu.
+            _ = engine.cursorMoved()
+            applyOutputMode(for: sender)
+        }
         var snapshot: (text: String, cursorUTF16: UInt32, anchorUTF16: UInt32)?
         var beforeCursorText: String?
         if let client = clientObject(sender) {
@@ -168,6 +207,39 @@ final class ViFastKeyInputController: IMKInputController {
             snapshot = textClient.surroundingSnapshot(maxLength: MAX_RAW + 1)
             beforeCursorText = textClient.beforeCursor(MAX_RAW + 1)
             engine.setSurroundingText(beforeCursorText)
+        }
+
+        // Hết từ đầu tiên của client trình duyệt: nếu surrounding đã đủ dài
+        // (ô nhập thường) thì hạ xuống Replace; nếu vẫn ngắn và từ vừa rồi
+        // không phải 1 ký tự (Docs) thì giữ Preedit và đánh dấu client.
+        if beforeDisplay.isEmpty, provisionalPreedit {
+            let appLen = beforeCursorText?.utf16.count ?? 0
+            if appLen >= 8 {
+                provisionalPreedit = false
+                clientWindowTooSmall = false
+                surroundingAvailable = true
+                applyOutputMode(for: sender)
+            } else if appLen <= 4, lastWordMaxLen >= 3 {
+                clientWindowTooSmall = true
+                surroundingAvailable = false
+                if let app = currentAppID { Self.smallWindowApps.insert(app) }
+                if let client = clientObject(sender) { Self.markClientUnreliable(client) }
+                applyOutputMode(for: sender)
+            }
+            lastWordMaxLen = 0
+        }
+
+        // Đầu từ trong trình duyệt mà vùng trước con trỏ vẫn 0–1 ký tự: rất có
+        // thể là tab Docs vừa chuyển tới (input context tái dùng, không có
+        // `activateServer` mới). Đi Preedit tạm cho từ này; hết từ sẽ hạ Replace
+        // nếu surrounding dài ra.
+        if beforeDisplay.isEmpty, !clientWindowTooSmall, !provisionalPreedit,
+           Self.browserBundleIDs.contains(currentAppID ?? ""),
+           (beforeCursorText?.utf16.count ?? 0) <= 1 {
+            provisionalPreedit = true
+            clientWindowTooSmall = true
+            surroundingAvailable = false
+            applyOutputMode(for: sender)
         }
 
         // Client không giữ nổi cả từ trong surrounding text (Google Docs: cửa

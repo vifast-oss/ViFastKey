@@ -4,6 +4,13 @@
 
 ### macOS
 
+- **Google Docs: từ đầu tiên sau khi chuyển tab vẫn thô (`Tôi` → `Tooi`)**:
+  engine "adopt previous word" đọc 1–2 ký tự surrounding của Docs, tưởng đó là
+  từ trước rồi trả `Replace` thay vì `Preedit`; vì vậy phím đầu ra thô dù mode
+  đã là Preedit. Adapter nay gọi `cursorMoved()` (tắt adopt) và ép lại Preedit ở
+  đầu mỗi từ khi client đã bị đánh dấu. Với trình duyệt chưa rõ Docs hay ô nhập
+  thường, từ đầu tiên đi Preedit tạm rồi hạ Replace khi surrounding đủ dài.
+  Đã test đúng ca 2 tab YouTube/Docs: `Tooi Minhf` → `Tôi Mình`, không fail-safe.
 - **Google Docs mất dấu khi input context bị tạo lại**: `smallWindowApps` là
   biến instance nên mất khi IMK tạo controller mới (click, đổi tab, Docs autosave),
   và phiên mới quay lại Replace → fail-safe → chữ thô. Adapter nay nhớ client
