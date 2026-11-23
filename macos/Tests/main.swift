@@ -214,6 +214,14 @@ do {
                                      surroundingText: "cung ", cursorUTF16: 5, anchorUTF16: 5,
                                      replaceFallback: 1)
     check("soft-reset-fallback", String(describing: fallback.kind), "replace")
+
+    // Docs Preedit: vùng surrounding 1 ký tự + beforeDisplay dài thì phải
+    // fail-safe, tuyệt đối không thay mù (đã từng làm hỏng chữ thật).
+    let docsAction = VfkEngineAction(kind: .replace, deleteBeforeUTF16: 5,
+                                     insert: "việt", cursorUTF16: 0, passKey: false)
+    let docsPlan = engine.planAction(docsAction, fieldKind: 0, beforeDisplay: "tieen",
+                                     surroundingText: "v", cursorUTF16: 1, anchorUTF16: 1)
+    check("docs-preedit-strict-failsafe", String(describing: docsPlan.kind), "failSafe")
 }
 
 // Replace committed text (preedit edit-previous-word).

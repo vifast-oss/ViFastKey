@@ -4,6 +4,15 @@
 
 ### macOS
 
+- **Google Docs mất dấu khi input context bị tạo lại**: `smallWindowApps` là
+  biến instance nên mất khi IMK tạo controller mới (click, đổi tab, Docs autosave),
+  và phiên mới quay lại Replace → fail-safe → chữ thô. Adapter nay nhớ client
+  “không xác minh được vùng xoá” bằng associated object, thêm gợi ý theo app cho
+  client mới có `selectedRange` 0–2, và **không tự quay lại Replace** giữa phiên
+  khi client đã bị đánh dấu. Có test `docs-preedit-strict-failsafe` bảo đảm không
+  bao giờ thay mù khi chưa xác minh. **Hạn chế còn lại**: 2 ký tự đầu của từ đầu
+  tiên trong một phiên Docs hoàn toàn mới vẫn có thể thô (tín hiệu cửa sổ 1 ký tự
+  chỉ có từ phím thứ 3); các từ sau và các lần quay lại đã đúng.
 - **Google Docs gõ ra chữ không dấu**: chế độ Replace cần text quanh con trỏ để
   xác minh vùng xoá; Docs trả `selectedRange` hợp lệ nhưng cửa sổ surrounding
   chỉ **1 ký tự**, nên planner luôn mismatch và nhả phím gốc (`vieejt` thay vì

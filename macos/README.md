@@ -130,11 +130,11 @@ log show --last 30m --predicate 'process == "ViFastKeyIM"' --style compact
 
 ### Google Docs gõ ra chữ không dấu (Sheets vẫn đúng)
 
-Google Docs vẽ tài liệu bằng canvas và giữ một editable ẩn, nên client IMK
-không cung cấp surrounding text thật (trên Chrome, `selectedRange` trả
-`NSNotFound`). Chế độ Replace cần surrounding để xác minh vùng cần xoá, nên
-planner fail-safe và nhả phím gốc — kết quả là `vieejt` thay vì `việt`. Google
-Sheets không bị vì ô nhập là `<textarea>` thật, có surrounding.
+Google Docs vẽ tài liệu bằng canvas và giữ một editable ẩn. Trên Chrome,
+`selectedRange` vẫn trả range hợp lệ nhưng cửa sổ surrounding chỉ **1 ký tự**,
+nên `check_replace` không xác minh được vùng cần xoá; planner fail-safe và nhả
+phím gốc — kết quả là `vieejt` thay vì `việt`. Google Sheets không bị vì ô nhập
+là `<textarea>` thật, có surrounding đầy đủ.
 
 Adapter không hard-code tên app: nó thăm dò khả năng của client
 (`selectedRange` ở `activateServer` và ở mỗi ranh giới từ) rồi chuyển riêng
@@ -171,9 +171,17 @@ vùng xoá). Ô nhập thường, Google Sheets và Notes dùng Replace nên **k
 gạch chân.
 
 **Hạn chế đã biết**: tín hiệu “client không giữ nổi cả từ” chỉ xuất hiện từ phím
-thứ 3–4 của từ đầu tiên, nên **từ đầu tiên** trong một phiên Google Docs mới có
-thể ra thô (`vieejt`). Adapter nhớ app đó theo bundle id, nên các từ sau và các
-lần quay lại Docs đều đúng.
+thứ 3 của từ đầu tiên, nên **2 ký tự đầu** của từ đầu tiên trong một phiên Docs
+**hoàn toàn mới** vẫn có thể ra thô. Adapter nhớ client/app bằng associated object
++ gợi ý theo bundle id và không tự quay lại Replace giữa phiên, nên khi Docs tạo
+lại input context (click, đổi tab, autosave) phiên mới giữ Preedit; các từ sau và
+các lần quay lại đều đúng. Nếu vẫn mất dấu sau 7–8 dòng, gửi kèm:
+
+```bash
+log show --last 10m --predicate 'process == "ViFastKeyIM"' --style compact   | grep -E 'output mode|fail-safe|plan=' | tail -80
+```
+
+cùng phiên bản macOS, Chrome và ViFastKey (`--status`).
 
 ### Một app không hiện chữ khi gõ
 

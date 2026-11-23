@@ -1,12 +1,21 @@
 import Cocoa
 import InputMethodKit
 import Carbon
+import ObjectiveC
 import os
 
 private let MAX_RAW = 24
 
 /// Log chẩn đoán: chỉ loại action/mode/app, không ghi nội dung từ.
 private let adapterLog = Logger(subsystem: ConfigFile.bundleID, category: "adapter")
+
+/// Khoá associated object để nhớ **từng text client** (không phải cả app) là
+/// client không xác minh được vùng xoá. Controller có thể bị IMK tạo lại khi
+/// Chrome/Docs đổi input context; nhớ trên client giúp phiên mới **giữ Preedit**
+/// thay vì quay lại Replace giữa phiên.
+private enum ClientAssociation {
+    static var unreliable: UInt8 = 0
+}
 
 /// IMK input controller thật: nhận NSEvent, gọi engine Rust, áp Action lên text client.
 @objc(ViFastKeyInputController)
@@ -28,10 +37,12 @@ final class ViFastKeyInputController: IMKInputController {
     private var preeditFallback = true
     /// Client không giữ nổi cả từ đang soạn trong surrounding text. Google Docs
     /// trả `selectedRange` hợp lệ nhưng cửa sổ chỉ 1 ký tự, nên `check_replace`
-    /// luôn mismatch và Replace fail-safe (chữ ra thô). Nhớ theo bundle id để
-    /// các lần quay lại app đó (và các từ sau) dùng Preedit ngay từ phím đầu.
+    /// luôn mismatch và Replace fail-safe (chữ ra thô). Nhớ theo client (và bundle
+    /// id làm gợi ý) để các lần quay lại giữ Preedit.
     private var clientWindowTooSmall = false
-    private var smallWindowApps: Set<String> = []
+    /// Gợi ý theo app: Chrome từng chứa Docs. Chỉ dùng khi client mới cũng có
+    /// selectedRange rất nhỏ, để không kéo Preedit sang ô nhập thường của Chrome.
+    private static var smallWindowApps: Set<String> = []
 
     override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
         super.init(server: server, delegate: delegate, client: inputClient)
@@ -88,8 +99,14 @@ final class ViFastKeyInputController: IMKInputController {
         _ = engine?.focusChanged(appID: currentAppID)
         // Preedit cũ không được tồn tại khi vừa chuyển context.
         _ = engine?.cursorMoved()
-        surroundingAvailable = clientProvidesSurrounding(sender)
-        clientWindowTooSmall = currentAppID.map { smallWindowApps.contains($0) } ?? false
+        // Nhớ trên client là chính xác nhất (Docs và ô nhập thường cùng bundle
+        // id). Gợi ý theo app chỉ dùng khi client mới cũng có range rất nhỏ;
+        // nếu không, một lần Docs sẽ làm mọi ô nhập Chrome thành Preedit.
+        let clientMarked = currentClient.map { Self.isClientMarkedUnreliable($0) } ?? false
+        let appMarked = currentAppID.map { Self.smallWindowApps.contains($0) } ?? false
+        let tinyRange = appMarked && clientLooksUnverifiable(sender)
+        clientWindowTooSmall = clientMarked || tinyRange
+        surroundingAvailable = clientProvidesSurrounding(sender) && !clientWindowTooSmall
         applyOutputMode(for: sender)
     }
 
@@ -161,7 +178,8 @@ final class ViFastKeyInputController: IMKInputController {
         if let appBefore = beforeCursorText,
            OutputModePolicy.windowTooSmall(beforeDisplay: beforeDisplay, appBefore: appBefore) {
             clientWindowTooSmall = true
-            if let app = currentAppID { smallWindowApps.insert(app) }
+            if let app = currentAppID { Self.smallWindowApps.insert(app) }
+            if let client = clientObject(sender) { Self.markClientUnreliable(client) }
             if surroundingAvailable {
                 // App đã tự chèn các ký tự trước đó vào tài liệu, nên chỉ cần bỏ
                 // state engine và để phím hiện tại mở từ mới bằng composition.
@@ -175,8 +193,12 @@ final class ViFastKeyInputController: IMKInputController {
         // Client đổi khả năng surrounding (Google Docs ↔ ô nhập thường, cùng
         // bundle id Chrome): chọn lại chế độ ở ranh giới từ.
         if beforeDisplay.isEmpty {
+            // Client đã đánh dấu "quá nhỏ" thì giữ Preedit; ngược lại bám theo
+            // khả năng surrounding hiện tại. Docs có lúc trả snapshot (khi mới
+            // click) nhưng vùng xoá vẫn không xác minh được — không được quay
+            // lại Replace giữa phiên, nếu không từ đầu tiên lại rơi vào fail-safe.
             let available = snapshot != nil && !clientWindowTooSmall
-            if available != surroundingAvailable {
+            if available != surroundingAvailable && (!available || !clientWindowTooSmall) {
                 surroundingAvailable = available
                 applyOutputMode(for: sender)
             }
@@ -205,7 +227,9 @@ final class ViFastKeyInputController: IMKInputController {
         let textClient = ImkTextClient(client)
         // App có thể chưa cập nhật surrounding text kịp sau khi Backspace xoá
         // dấu cách (soft-reset). Adapter-core tự thử lại với beforeDisplay khi
-        // có snapshot; Swift chỉ khai báo mức tin cậy.
+        // có snapshot; Swift chỉ khai báo mức tin cậy. Không bao giờ thay trực
+        // tiếp khi chưa xác minh: với Google Docs vùng xoá không khớp, thay mù
+        // sẽ làm hỏng chữ (đã thấy thực tế), thà nhả phím thô.
         let plan = engine.planAction(
             action,
             fieldKind: 0,
@@ -213,6 +237,7 @@ final class ViFastKeyInputController: IMKInputController {
             surroundingText: snapshot?.text,
             cursorUTF16: snapshot?.cursorUTF16 ?? 0,
             anchorUTF16: snapshot?.anchorUTF16 ?? 0,
+            allowUnverifiedReplace: false,
             replaceFallback: snapshot != nil ? 1 : 0
         )
         // Chẩn đoán mức debug, không ghi nội dung người dùng: chỉ độ dài và
@@ -277,6 +302,29 @@ final class ViFastKeyInputController: IMKInputController {
     private func clientProvidesSurrounding(_ sender: Any!) -> Bool {
         guard let client = clientObject(sender) as? IMKTextInput else { return false }
         return client.selectedRange().location != NSNotFound
+    }
+
+    /// Client mới (controller bị tạo lại) có dấu hiệu giống Docs: selectedRange
+    /// vẫn 0–2 dù tài liệu đã dài. Ô nhập thường có location tăng theo nội dung,
+    /// nên chỉ dùng gợi ý này khi app đã từng bị đánh dấu.
+    private func clientLooksUnverifiable(_ sender: Any!) -> Bool {
+        guard let client = clientObject(sender) as? IMKTextInput else { return false }
+        let selected = client.selectedRange()
+        if selected.location == NSNotFound { return true }
+        guard selected.length == 0, selected.location > 0, selected.location <= 2 else { return false }
+        let length = min(2, selected.location)
+        let start = selected.location - length
+        let text = client.attributedSubstring(from: NSRange(location: start, length: length))?.string
+        return !(text ?? "").isEmpty
+    }
+
+    private static func markClientUnreliable(_ client: AnyObject) {
+        objc_setAssociatedObject(client, &ClientAssociation.unreliable, true,
+                                 .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    private static func isClientMarkedUnreliable(_ client: AnyObject) -> Bool {
+        (objc_getAssociatedObject(client, &ClientAssociation.unreliable) as? Bool) ?? false
     }
 
     private func clientObject(_ sender: Any!) -> AnyObject? {
