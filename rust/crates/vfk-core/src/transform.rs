@@ -3,11 +3,12 @@
 //! Thuần, không I/O, không trạng thái toàn cục. Mọi chỉ số tính theo `char`.
 //! Mỗi `Letter` ứng đúng 1 ký tự hiển thị, nên chỉ số trong `letters` == chỉ số char của chuỗi hiển thị.
 
+#[cfg(feature = "std")]
+use alloc::format;
 use alloc::string::String;
+use alloc::vec;
 use alloc::vec::Vec;
-use alloc::{format, vec};
 use arrayvec::ArrayVec;
-use core::cmp::Reverse;
 use vi_syllable::{self as vs, lower, upper, Mark, Status, ToneStyle};
 
 use crate::rules::{quick_telex, InputMethodSpec, MarkRule};
@@ -254,8 +255,14 @@ fn candidates(st: &WordState, rules: &[MarkRule]) -> Vec<Cand> {
             }
         }
     }
-    // sort ổn định, giảm dần theo vị trí đầu
-    singles.sort_by_key(|c| Reverse(c[0].0));
+    // sort ổn định, giảm dần theo vị trí đầu (chèn tay: danh sách ngắn, khỏi kéo sort của core)
+    for i in 1..singles.len() {
+        let mut j = i;
+        while j > 0 && singles[j - 1][0].0 < singles[j][0].0 {
+            singles.swap(j - 1, j);
+            j -= 1;
+        }
+    }
     let mut out: Vec<Cand> = Vec::new();
     for c in pairs.into_iter().chain(singles) {
         if !out.contains(&c) {
@@ -463,19 +470,45 @@ fn step(st: &mut WordState, k: char, im: &InputMethodSpec, opt: &TransformOption
 
 // ---------------------------------------------------------------- API
 
+#[cfg(not(feature = "std"))]
+fn repeated_key(low: &str, key: char) -> bool {
+    // low.ends_with(key+key) || low.contains(key+key+key), không dựng chuỗi.
+    let mut run = 0usize;
+    let mut max_run = 0usize;
+    for c in low.chars() {
+        if c == key {
+            run += 1;
+            max_run = max_run.max(run);
+        } else {
+            run = 0;
+        }
+    }
+    run >= 2 || max_run >= 3
+}
+
 fn result(st: &WordState, raw: &[char], opt: &TransformOptions, is_final: bool) -> TransformResult {
     let text = render(st, opt.tone_style);
     let stt = status_for(&st.letters, st.tone, opt, is_final);
     if opt.spell_check && st.transformed {
         let (start, end) = cluster_span(&st.letters);
         let raw_s: String = raw.iter().collect();
+        #[cfg(feature = "std")]
         let low = raw_s.to_lowercase();
+        #[cfg(not(feature = "std"))]
+        let low: String = raw.iter().map(|&c| lower(c)).collect();
         let deliberate_undo = st.undone
             && st.undo_key.is_some_and(|k| {
-                let key: String = k.to_lowercase().collect();
-                let double = format!("{key}{key}");
-                let triple = format!("{key}{key}{key}");
-                low.ends_with(&double) || low.contains(&triple)
+                #[cfg(feature = "std")]
+                {
+                    let key: String = k.to_lowercase().collect();
+                    let double = format!("{key}{key}");
+                    let triple = format!("{key}{key}{key}");
+                    low.ends_with(&double) || low.contains(&triple)
+                }
+                #[cfg(not(feature = "std"))]
+                {
+                    repeated_key(&low, lower(k))
+                }
             });
         let toneless = toneless_lower(&st.letters);
         let open_uo = start > 0 && (toneless.ends_with("ươ") || toneless.ends_with("uơ"));
@@ -548,12 +581,12 @@ pub struct Composer {
     im: &'static InputMethodSpec,
     opt: TransformOptions,
     raw: Vec<char>,
-    states: Vec<WordState>,
+    state: WordState,
 }
 
 impl Composer {
     pub fn new(im: &'static InputMethodSpec, opt: TransformOptions) -> Self {
-        Composer { im, opt, raw: Vec::with_capacity(MAX_RAW + 1), states: vec![WordState::default()] }
+        Composer { im, opt, raw: Vec::with_capacity(MAX_RAW + 1), state: WordState::default() }
     }
 
     pub fn with_raw(im: &'static InputMethodSpec, opt: TransformOptions, raw: &[char]) -> Self {
@@ -569,18 +602,18 @@ impl Composer {
         if self.raw.len() > MAX_RAW {
             return;
         }
-        let mut st = self.states.last().cloned().unwrap_or_default();
-        step(&mut st, k, self.im, &self.opt);
-        self.states.push(st);
+        step(&mut self.state, k, self.im, &self.opt);
     }
 
     /// Bỏ phím thô cuối (khác Backspace của người dùng: engine xoá theo ký tự hiển thị).
     pub fn pop(&mut self) {
-        if !self.raw.is_empty() {
-            if self.raw.len() <= MAX_RAW {
-                self.states.pop();
+        if self.raw.pop().is_some() {
+            // Tính lại từ đầu: raw ≤ 24 nên rẻ, và bỏ được bản sao lịch sử `Vec<WordState>`.
+            let mut st = WordState::default();
+            for &k in self.raw.iter().take(MAX_RAW) {
+                step(&mut st, k, self.im, &self.opt);
             }
-            self.raw.pop();
+            self.state = st;
         }
     }
 
@@ -605,8 +638,7 @@ impl Composer {
                 rendered: String::new(),
             };
         }
-        let st = self.states.last().expect("states luôn có ít nhất 1 phần tử");
-        result(st, &self.raw, &self.opt, is_final)
+        result(&self.state, &self.raw, &self.opt, is_final)
     }
 }
 
@@ -632,7 +664,8 @@ pub fn to_raw(word: &str, im: &InputMethodSpec) -> Option<String> {
         prev = Some((b, d.mark));
         if let Some(m) = d.mark {
             let mk = im.mark_key(b, m)?;
-            keys.push(if d.upper && mk.is_alphabetic() { upper(mk) } else { mk });
+            // Phím dấu của các kiểu gõ đều là ASCII: tránh kéo bảng chữ cái Unicode vào no_std.
+            keys.push(if d.upper && mk.is_ascii_alphabetic() { upper(mk) } else { mk });
         }
     }
     if tone != 0 {

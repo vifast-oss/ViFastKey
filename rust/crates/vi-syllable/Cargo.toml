@@ -8,10 +8,9 @@ license.workspace = true
 
 [features]
 default = ["std"]
-std = ["unicode-normalization/std"]
+std = ["dep:unicode-normalization", "unicode-normalization/std"]
 serde = ["dep:serde"]
 
 [dependencies]
-unicode-normalization = { workspace = true, default-features = false }
+unicode-normalization = { workspace = true, default-features = false, optional = true }
 serde = { workspace = true, optional = true }
-spin = { version = "0.12.3", default-features = false, features = ["once"] }
